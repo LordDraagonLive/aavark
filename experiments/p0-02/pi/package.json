@@ -1,0 +1,10 @@
+{
+  "name": "aarvak-p0-02-pi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0"
+  }
+}
