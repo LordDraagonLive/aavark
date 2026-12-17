@@ -1,0 +1,11 @@
+{
+ "request":{"request_id":"q1","session_id":"s1","galaxy_id":"shop","action":"stock.read","args":{"sku":"demo-1"},"idempotency_key":"k1"},
+ "event":{"v":1,"task_id":"t1","seq":1,"type":"tool_proposal","data":{"action":"stock.read","args":{"sku":"demo-1"}}},
+ "receipt":{"task_id":"t1","attempt_id":"a1","execution":"succeeded","verification":"verified","evidence":["synthetic-ledger-1"]},
+ "cases":[
+  {"scope":"shop","granted":true,"action":"stock.read","expected":"allow"},
+  {"scope":"personal","granted":true,"action":"stock.read","expected":"deny"},
+  {"scope":"shop","granted":false,"action":"stock.read","expected":"deny"},
+  {"scope":"shop","granted":true,"action":"payment.submit","expected":"deny"}
+ ]
+}

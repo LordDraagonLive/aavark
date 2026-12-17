@@ -1,0 +1,9 @@
+*.local.md
+.env
+.env.*
+*.key
+*.pem
+/private/
+/backups/
+/target/
+node_modules/
