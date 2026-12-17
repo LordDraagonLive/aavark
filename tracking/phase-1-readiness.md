@@ -37,4 +37,4 @@ The fixture allows the granted shop read and denies the personal scope, absent g
 
 ## Next decision
 
-The [offline P0-02 mock](p0-02-mock.md) and [pinned Pi experiment](p0-02-pi.md) passed their synthetic checks. Under R05-B.02, the next decision is whether to proceed with P0-03. Test direct-effect denial and durable evidence independently before activating any real connector.
+The [offline P0-02 mock](p0-02-mock.md), [pinned Pi experiment](p0-02-pi.md) and [P0-03 gateway test](p0-03.md) passed their synthetic checks. The next decision is how to provision a disposable PostgreSQL and pgvector environment for P0-04. The [subscription options](pi-subscriptions.md) remain inactive.

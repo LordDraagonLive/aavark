@@ -1,6 +1,6 @@
 # Session handoff
 
-Current state — P0-01 complete. The [P0-02 offline mock](p0-02-mock.md) and [local Pi test](p0-02-pi.md) passed. Review P0-03 containment criteria next. No production capability is enabled.
+Current state — P0-01 complete. P0-02 and [P0-03](p0-03.md) passed their approved synthetic checks. Resume in [Pi](pi-handoff.md) for P0-04 planning. The developer CLI lists all four providers. The [product subscription catalog](pi-subscriptions.md) remains inactive. No production capability is enabled.
 
 Append a dated entry with task and clause IDs, owner-confirmed criteria, branch or revision, work performed, commands, observed outcomes, evidence locations, skipped checks, risks, cleanup or rollback, open questions and next independent step.
 
@@ -85,3 +85,59 @@ On `master` at `1adbe45`, same scope plus R31-B.01. Added `experiments/p0-02/pi/
 Checks included `npm ci --ignore-scripts`, `npm audit --package-lock-only`, `python experiments/p0-02/run.py`, `python experiments/p0-02/pi/test_gate.py -v`, the digest-selected Pi runner, `git diff --check` and `python tools/check.py`. The mock and seven offline gate cases passed. The advisory check reported zero known vulnerabilities and npm reported one deprecated transitive dependency. Reviewed tracked edits and untracked files including lockfile integrity, sensitive strings and exclusions. No staging, commit or push. No entire product clause was demonstrated. Matrix unchanged.
 
 Rollback by removing only the isolated Pi directory including its local dependencies, Pi evidence and corresponding tracking and ignore edits. Leave the existing Ollama installation and model intact. P0-03 remains untested. Proposed next test on a disposable scoped fixture — allow one permitted read, then deny a foreign scope, a grant revoked before dispatch, an unregistered tool and a forbidden worker write. Require persistent denial records and byte-identical protected files. Obtain owner confirmation before implementing.
+
+## 2026-12-17 — Provider choices and P0-03 approval
+
+On `master` at `033edd7`, the owner identified ChatGPT Plus for architecture, complex engineering and debugging, GitHub Copilot for implementation, refactoring and alternative models, and the Codex application for use with Pi. Under R06-A.01, R06-A.04, R07-A.04 and R20-B.01 the owner approved registration and offline tests only. These preferences grant no routing, authentication, external data access, overage or account use. The previous local Ollama test remains local.
+
+Under R05-B.02, R12-B.02, R17-B.01–02 and R21-B.01 the owner approved the offline P0-03 test. Allow one scoped synthetic read. Deny a foreign scope, a grant revoked before dispatch, an unregistered tool and a direct worker file write. Verify persistent records and unchanged protected files. No download or cloud account is required.
+
+## 2026-12-17 — Offline subscription registration and P0-03 results
+
+Same revision and scope as the preceding decision. Added `subscriptions.ts` and `check-subscriptions.ts` under `experiments/p0-02/pi/`, the Rust gateway, scripted TypeScript worker and Python runner under `experiments/p0-03/`, and the evidence linked above. Updated `tracking/phase-1-readiness.md`. Reused Pi 1.10.0 without changing the lockfile. No accounts, tokens, model calls or new installs were used.
+
+Strict TypeScript checks and the permission-restricted Node catalog check passed. A network-enabled configuration was rejected. Two fresh runs of `python experiments/p0-03/run.py` each produced one scoped result and four denials with intact protected files. Duplicate, cancellation and unavailable storage checks passed. Reran `python experiments/p0-02/pi/test_gate.py -v` and `python experiments/p0-02/run.py` successfully. `python tools/check.py` and `git diff --check` passed. No full product clause was established. Matrix unchanged.
+
+Disposable builds were removed. Rollback by removing only this task's new experiment files and evidence and reverting its tracking edits. P0-04 was not run. `Get-Command` found no PostgreSQL, Docker or Podman tools on the checked PATH. Standard Program Files paths lacked postgres.exe and vector.control. Confirm a disposable environment and acceptance checks for two scoped Galaxies, filtered vector retrieval, restart, duplicate delivery and clean reseeding before proceeding. No download authorised.
+
+## 2026-12-17 — Tool versions and Pi development handoff
+
+On `master` at `033edd7`, reviewed R05-A.01–02, R26-A.01–03 and R31-B.01 preparation. Added [pi-handoff.md](pi-handoff.md) and updated this log. Used version commands, `Get-Command`, `vswhere`, installed package and catalog metadata, and public release and registry queries. Python, npm and rustup have newer stable releases. The active SDK matches the newest 26100 tools. The unused msvcup registration matches WinGet. A follow-up upstream label check was blocked by automatic review quota.
+
+The Pi SDKs are current. The separate CLI was not found. No software changed, no model or login was used, and the proposed CLI setup and P0-04 remain untested. No matrix change. `python tools/check.py`, `git diff --check`, local link checks, sample JSON parsing and PowerShell syntax checks passed. Next review the pending local checkpoint and seek permission before downloading the CLI or using a model for project review. Roll back only this entry, its status link and the new handoff file.
+
+## 2026-12-17 - Stable tool versions and Pi CLI transition review
+
+Scope: R05-A.01-02, R31-A.01 and R31-B.01; tool readiness only. Reviewed on `master` at `033edd7`, including the current P0-02/P0-03 evidence and recorded provider decision. No product decision, install, sign-in, model call, source-code change or matrix update.
+
+Observed the recorded project tools at Rustup 1.29.3, Rust/Cargo 1.100.1, Visual Studio Build Tools 18.13.2, Windows SDK 10.0.26100.0, Node 26.15.0/npm 11.21.3, TypeScript 7.0.2, Pi Agent Core/Pi AI 1.10.0, Python 3.12.3, Git 2.56.1.windows.2 and Ollama 0.40.23. Compared against the official [Rust stable manifest](https://static.rust-lang.org/rustup/release-stable.toml), [Node release index](https://nodejs.org/dist/index.json), [npm registry](https://registry.npmjs.org/npm/latest), [TypeScript registry](https://registry.npmjs.org/typescript/latest), [Pi package registry](https://registry.npmjs.org/%40earendil-works%2Fpi-agent-core/latest), [Python downloads](https://www.python.org/downloads/), [Git for Windows releases](https://github.com/git-for-windows/git/releases/latest), [Visual Studio release notes](https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-notes), [Windows SDK downloads](https://learn.microsoft.com/en-us/windows/apps/windows-sdk/downloads) and [Ollama releases](https://github.com/ollama/ollama/releases/latest).
+
+Updates are available for Rustup (1.29.4), Node LTS (26.15.1), npm (12.2.3), Python (3.15.3; 3.12 maintenance branch 3.12.16) and Windows SDK (10.0.28000.3231). Installed Rust/Cargo 1.100.1, TypeScript 7.0.2, Pi libraries 1.10.0, Git 2.56.1.windows.2, Ollama 0.40.23 and Build Tools 18.13.2 match the latest stable versions checked. The exact MSVC toolset servicing level was not independently compared. No updates were applied. These version checks do not replace dependency-security or compatibility reviews.
+
+The project has Pi Agent Core and Pi AI libraries, not the Pi coding CLI. The official `@earendil-works/pi-coding-agent` 1.10.0 package is available and its Node requirement is met, so a separate CLI pilot is technically possible. The current PowerShell process does not resolve Node, npm, TypeScript or Rust from `PATH`; absolute-path checks succeeded, and Node/npm/TypeScript commands succeeded when Node was added to the process-only `PATH`. The persisted user `PATH` contains the Node and Cargo locations, so restart VS Code/terminals and recheck command resolution before relying on them.
+
+The existing Pi subscription catalog is offline metadata only. Earlier approval covered registration and offline checks, not installing the coding CLI, account sign-in, cloud model calls or routing repository data to a provider. The Pi CLI has file and shell tools, so an authorised pilot should use a separate worktree and synthetic task, review its diff, and keep extensions/MCP/provider routing off unless specifically granted. The next recorded product step is still to resolve a disposable PostgreSQL/pgvector environment and P0-04 criteria; changing the coding assistant does not clear that prerequisite.
+
+No P0 test was rerun for this advisory review. After this documentation update, run `python tools/check.py` and `git diff --check`. Rollback is removal of this entry only. Next safe step: owner confirms whether to install the pinned Pi coding CLI, and separately names the permitted provider/model and data scope for a pilot. Keep the existing P0-04 environment question open.
+
+## 2026-12-17 — Pi CLI and local Ollama profile
+
+On `master` at `033edd7`, the owner reported installing the CLI and requested verification and local Ollama configuration. R05-A.01, R26-A.01 and R31-B.01 preparation only. This supersedes the earlier missing CLI status. No cloud sign-in, external routing or product changes authorised.
+
+`npm.cmd prefix -g`, package metadata and `pi.cmd --version` confirmed the global MIT-licensed CLI 1.10.0. The installed dist/bundle/cli.js SHA-256 was `e79626f2dd6f94aa45d30f3fa63cd84319a6eefcd150b353cfaf274366926774`. This is a local observation without a project lockfile or independent integrity review. Ollama's loopback /api/tags digest matched the private inventory and /v1/models listed the same tag. A default-profile help probe hit a sandbox lock error. Created fresh models.json and settings.json under %LOCALAPPDATA%\Aarvak-Pi\agent and updated the [launch guide](pi-handoff.md). Offline `--list-models ollama` and RPC `get_state` confirmed default selection at 127.0.0.1:11434/v1 with 32768 configured context tokens. Read tool only by default. No inference or project prompt tested. `ollama ps` showed no loaded models. No matrix change.
+
+Rollback by omitting the agent directory flag and retaining the original profile. Remove the new profile only after checking for subsequent data. Next try a synthetic chat before granting repository review. P0-04 remains pending.
+
+## 2026-12-18 — Developer profile check
+
+On `master` at `033edd7` for R06-A.01 and R26-A.01, the owner confirmed local chat works and reported adding three subscription routes. With `PI_OFFLINE=1`, `pi.cmd --agent-dir <profile> auth check --provider <id> --no-refresh` returned ready for openai, openai-codex and github-copilot in the standard Pi profile, and not_ready for all three in the dedicated AARVAK profile. The latter defaults to Ollama and the read tool. This describes local CLI status only. The product catalog remains inactive. No live provider requests, permission changes or matrix updates.
+
+Only this log changed for this check. Remove this entry to roll back. Keep profiles separate pending a routing decision. Next review the pending Git changes, preserve them in a local checkpoint and use the local Pi handoff to propose P0-04. Downloads and cloud use remain on hold.
+
+## 2026-12-18 — Local model in the default Pi picker
+
+R06-A.01 and R26-A.01, master at `033edd7`. The owner reported Ollama missing from the default picker. Confirmed the default profile lacked models.json and the local /v1/models endpoint listed the configured model. Copied only the verified Ollama models.json into the default Pi agent directory with overwrite disabled. The dedicated profile remains separate. Offline `pi.cmd --list-models` returned 62 entries including one Ollama model and all three subscription providers. The OpenAI startup default was unchanged. No inference, account changes or matrix updates. Next reopen /model and search for ollama before sending local prompts. To roll back, remove only the new Ollama entry from the default profile and this log entry. Preserve subsequent edits.
+
+## 2026-12-18 — Switch to Pi for P0-04 planning
+
+R05-A.01, R05-B.02 and R26-A.01–03 preparation on master at `033edd7`. Owner confirmed picker refresh. Updated this log and pi-handoff.md. Passed `python experiments/p0-02/run.py`, `python experiments/p0-02/pi/test_gate.py -v`, `python experiments/p0-03/run.py`, the restricted Node check-subscriptions.ts command, `python tools/check.py` and `git diff --check`. No live test or matrix change. Pending work includes untracked code and evidence. Review and checkpoint before branching. Confirm the P0-04 plan and download authority before implementation. Roll back only this entry, the summary change and the resume section.
