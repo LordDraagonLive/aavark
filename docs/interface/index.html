@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>AARVAK · Design preview</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="atmosphere.css">
+<body>
+<div class="sky" aria-hidden="true"><div class="horizon"></div><div class="stars"></div></div>
+<header>
+<a class="brand" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 1 37 35 20 25 3 35 20 1ZM20 12 13 25 20 21 27 25Z" fill-rule="evenodd"/><path fill="#c6e8b6" d="m20 28 4 5-4 5-4-5z"/></svg>AARVAK</a>
+<nav aria-label="Main"></nav>
+<div class="tools"><button class="round" id="search" aria-label="Find a view" title="Find a view (Ctrl K)"></button><button class="scope" id="switch"></button></div>
+</header>
+<main tabindex="-1"></main>
+<footer><span>DESIGN PREVIEW &nbsp; / &nbsp; SAMPLE DATA</span><button id="motion">Pause motion</button><button id="art">Hide artwork</button></footer>
+<dialog aria-label="Choose a destination"><button class="round" id="close" aria-label="Close">×</button><h2></h2><input type="search" placeholder="Search views" aria-label="Search views"><section></section></dialog>
+<script src="preview.js"></script>
+</body></html>

@@ -1,0 +1,140 @@
+/* Review 02 · a continuous sky behind every route */
+:root{--sage:#cceabc;--muted:#cad1d8;--line:#e5f2ff29;--glass:linear-gradient(135deg,#25303b93,#0b1016db)}
+body,body:has(.overview){background:#06090d}
+.sky{position:absolute;overflow:hidden;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 66% 20%,#394754 0%,#172330 32%,transparent 64%),linear-gradient(115deg,#060708 23%,#0e1319 68%,#06090c)}
+.horizon{position:absolute;inset:0 0 auto auto;width:100%;height:100%;background:url(planet.png) no-repeat 80% 10% / cover;mask-image:linear-gradient(110deg,transparent 14%,black 70%);opacity:.47;filter:saturate(.63)}
+.stars{position:absolute;inset:-26px}
+.stars svg{width:100%;height:100%;fill:#e6f4ff;stroke:none}
+body:has(.overview) .horizon{top:clamp(44px,8vh,94px);height:clamp(540px,66vh,815px);width:90%;background-size:100% 100%;background-position:right top;opacity:1;mask-image:linear-gradient(to right,transparent 3%,#0004 25%,black 46%),linear-gradient(transparent,black 10%,black 70%,transparent 100%);mask-composite:intersect}
+body:has(.overview) .sky{background:radial-gradient(ellipse at 62% 20%,#65666b,#233040 25%,transparent 52%),linear-gradient(120deg,#050708 30%,#0b1015 61%,#16212c)}
+.sky:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#06090e 0%,transparent 42%),linear-gradient(90deg,#06090bb5,transparent 50%,#0c1c2b40)}
+.horizon:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 43% 20%,#fff3dd77,transparent 18%),linear-gradient(116deg,transparent 45%,#10233877 65%,#02061099);mix-blend-mode:screen}
+.t0{--crop:0% 0%}
+.t1{--crop:100% 0%}
+.t2{--crop:0% 100%}
+.t3{--crop:100% 100%}
+.landscape{display:block;flex:none;aspect-ratio:1;background:url(galaxies.png) var(--crop) / 201% 201% no-repeat}
+.scope .landscape{width:32px;border-radius:50%;box-shadow:0 0 0 1px #ffffff30}
+.scope{padding:6px 16px 6px 7px;gap:10px}
+nav,.round,.scope,.marker,.btn:not(.primary),.eyebrow,article,aside,.tiles a,.systems>a,footer button{
+  background:var(--glass);backdrop-filter:blur(18px);box-shadow:inset 0 1px #ffffff0f,0 12px 34px #01061038}
+nav a[aria-current]{box-shadow:inset 0 1px 1px #ffffff33,0 2px 12px #0003;background:linear-gradient(110deg,#ffffff1a,#ffffff08)}
+.eyebrow{border:1px solid var(--line);padding:7px 14px;border-radius:40px;width:fit-content;font-size:10px}
+.copy{width:45%}
+.hero h1{font-family:"Segoe UI Light","Segoe UI",sans-serif;text-transform:uppercase;font-size:clamp(42px,4.75vw,86px);letter-spacing:.01em;line-height:1.09;text-shadow:0 2px 36px #04142050}
+.hero p{max-width:35ch;font-weight:400;font-size:17px}
+.hero .btn{font-size:12px;text-transform:uppercase;letter-spacing:.06em;gap:20px;padding:0 24px}
+.marker{top:33%;right:11%;background:#0b1117ad}
+.orbit{width:50%;top:32%;right:7%;height:45%;transform:rotate(-32deg);border-color:#f5faff77;border-top-color:#ffffff14;border-left-color:#ffffff30}
+.orbit b{position:absolute;left:0;top:0;width:7px;height:7px;background:#fff;border-radius:50%;box-shadow:0 0 12px #eefbff;offset-path:ellipse(50% 50% at 50% 50%);offset-distance:20%}
+.orbit b:nth-child(2){offset-distance:46%;width:4px;height:4px}
+.orbit b:nth-child(3){offset-distance:94%;width:5px;height:5px}
+.deck{padding-bottom:8px}
+.tiles a,.systems a{overflow:hidden}
+.tiles .tile{isolation:isolate;min-height:clamp(184px,23vh,288px);background:#090f14}
+.tile .landscape{position:absolute;z-index:-2;width:100%;left:0;top:50%;translate:0 -50%}
+.tile:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#080d13d9 0%,transparent 40%,#03070a1c 55%,#05080de8 95%)}
+.tile small,.tile h3{color:var(--text);text-shadow:0 1px 8px black}
+.tile small{letter-spacing:.1em}
+.tiles a>svg,.systems a>svg{width:28px;height:28px;padding:5px;border-radius:50%;border:1px solid #ffffff45;background:#0d141b99}
+.tile:hover small,.tile:hover h3,.tiles .tile[aria-current] small{color:var(--sage)}
+footer{flex-wrap:wrap;gap:8px}
+footer span{margin-right:auto}
+footer button:disabled{cursor:default;opacity:.75}
+.work .crumb{width:fit-content;background:#090e14b0;border-radius:16px;padding:8px 16px;letter-spacing:.09em}
+article,aside{background:linear-gradient(132deg,#101820e8,#0c1117ce)}
+article h2,.work h1,.systems h2{text-shadow:0 2px 10px #07111b80}
+aside{overflow:hidden}
+aside .landscape{width:calc(100% + 48px);margin:-24px -24px 20px;mask-image:linear-gradient(black 62%,transparent);margin-bottom:-12%}
+.chat h2 svg{filter:drop-shadow(0 0 10px #c6e8b6)}
+.bubble{background:#92b3cd22;border:1px solid #c9e6fd25}
+.composer{background:#060a1080;border-color:#daeefa40}
+.systems a{background:linear-gradient(125deg,#172029c9,#090f14bf);min-height:166px}
+.systems a:before{content:"";position:absolute;pointer-events:none;width:138px;height:138px;border-radius:50%;top:-74px;right:-28px;border:1px solid #c6e8b652;box-shadow:0 0 22px #c6e8b61c,0 0 0 14px #f1fbff08,0 0 0 28px #f1fbff05}
+.systems a small{color:var(--sage)}
+.work .actions button{background:#182431}
+.work .actions button:hover{background:#293743}
+@media(min-width:701px){
+  body:has(.overview) .horizon{width:min(74%,clamp(855px,106vh,1230px));height:auto;aspect-ratio:3 / 2;right:0}
+  body[data-view=galaxy] .horizon{width:min(54%,740px);aspect-ratio:1;right:3%;background-image:url(galaxies.png);background-position:var(--crop);background-size:201% 201%;mask-image:radial-gradient(ellipse,black 36%,transparent 70%)}
+  body[data-view=galaxy] .orbit{opacity:.55}
+}
+@media(min-width:901px){
+  [data-view=chat] .work{margin-top:clamp(50px,10vh,118px)}
+}
+@media(max-width:1100px){
+  .hero .btn{padding:0 14px;gap:12px}
+  .tiles .tile{min-height:26vw}
+}
+@media(max-width:900px){
+  nav{background:#111820ee}
+  aside{position:relative;padding-left:120px;min-height:128px}
+  aside .landscape{position:absolute;left:0;top:0;margin:0;width:112px;height:auto;mask-image:linear-gradient(90deg,black 62%,transparent)}
+  .hero .copy{width:52%}
+  .hero p{font-size:15px}
+  .hero h1{font-size:4.9vw}
+}
+@media(max-width:700px){
+  .hero .copy{width:100%;background:none}
+  .hero h1{font-size:clamp(36px,9vw,50px)}
+  .hero .btn{font-size:11px;gap:10px}
+  .scope .landscape{display:none}
+  .scope{padding:6px 10px;gap:4px}
+  body:has(.overview) .horizon{width:100%;height:clamp(250px,74vw,420px);background-size:cover;background-position:95% top;top:68px;mask-image:linear-gradient(transparent,black 12%,black 64%,transparent)}
+  body[data-view=galaxy] .horizon{height:auto;aspect-ratio:1;background:url(galaxies.png) var(--crop) / 201% 201%;mask-image:linear-gradient(transparent,black 20%,black 46%,transparent 78%)}
+  .orbit{top:13%;height:25%;width:82%;right:10%}
+  .tiles .tile{min-height:40vw;padding:14px}
+  .tiles a>svg,.systems a>svg{top:10px;right:10px;width:21px;height:21px;padding:3px}
+  .tile h3{font-size:16px}
+  footer span{width:100%;margin-bottom:6px}
+  .sky{background:linear-gradient(#121b27,#090d12)}
+  .work .crumb{flex-wrap:wrap;gap:8px}
+  aside{padding-left:88px}
+  aside .landscape{width:82px}
+  aside .btn{min-height:44px;gap:6px;padding:0 10px}
+}
+@media(max-width:380px){
+  .tiles .tile{min-height:52vw}
+  .hero .btn{font-size:10px;padding:0 10px}
+}
+@keyframes transit{to{offset-distance:120%}}
+@keyframes breathe{to{opacity:.42}}
+@keyframes starlight{to{transform:translate(14px,-18px);opacity:.55}}
+@keyframes appear{from{opacity:.25;transform:translateY(5px)}}
+@media(prefers-reduced-motion:no-preference){
+  .orbit b{animation:transit 52s linear infinite}
+  .orbit b:nth-child(2){animation-delay:-14s;offset-distance:20%}
+  .orbit b:nth-child(3){animation-delay:-39s;offset-distance:20%}
+  .stars{animation:starlight 18s ease-in-out infinite alternate}
+  .eyebrow i,.horizon:after,.chat h2 svg{animation:breathe 4s ease-in-out infinite alternate}
+  .tile .landscape,.tiles a,.systems a,.btn,.marker,nav a{transition:transform .45s ease,border-color .25s,box-shadow .25s}
+  .tile:hover .landscape,.tile:focus-visible .landscape{transform:scale(1.06)}
+  .tiles a:hover,.systems a:hover,.btn:hover,.marker:hover{transform:translateY(-3px);box-shadow:0 8px 26px #b8d4ff16}
+  .work article,.systems,.deck,.copy{animation:appear .32s ease-out}
+}
+.still *,.still *:after{animation-play-state:paused!important;transition:none!important}
+.still .tile:hover .landscape,.still a:hover,.still .tile:focus-visible .landscape{transform:none}
+.still .work article,.still .systems,.still .deck,.still .copy{animation:none}
+.plain .sky,.plain .landscape{display:none}
+.plain aside{padding:24px}
+.plain .tiles .tile{min-height:130px}
+@media(forced-colors:active){
+  .sky,.landscape{display:none}
+  aside{padding:16px}
+}
+.sigil{display:flex;color:#dde9f5;filter:drop-shadow(0 0 8px #bfe0ff66)}
+.sigil svg{width:28px;height:28px;stroke-width:1.3}
+.systems a:hover .sigil{color:var(--sage)}
+@media(max-width:700px){
+  aside{padding-left:16px;min-height:0}
+  aside .landscape{position:static;width:50px;border-radius:50%;mask-image:none}
+  aside h2{width:calc(100% - 64px)}
+  .systems small{overflow-wrap:anywhere}
+  .systems>a{gap:14px}
+}
+@media(min-width:701px) and (max-width:1100px){
+  body:has(.overview) .horizon{top:132px}
+}
+@media(forced-colors:active){
+  .sky,.scope .landscape,aside .landscape,.tile .landscape{display:none}
+}

@@ -1,5 +1,41 @@
 # Session handoff
 
+## 2026-12-19 | R03.9, R04 and R11-A design approved
+
+Massa confirmed Review 02 with the original blue-green planet restored. Adopt the shared navigation, Observatory after sign-in, Galaxy artwork and reduced-motion options for the local prototype. This supersedes draft status of the visual design. Simulated data and controls in docs/interface are examples only. No new grants or changes to login policy. Preview walkthrough, checks and rollback recorded below. Next integrate with the local desktop.
+
+## 2026-12-19 | R03.9 and R04 planet restored
+
+Restored docs/interface/planet.png (Get-FileHash matched the supplied original and local V1), adjusted its 3:2 framing in atmosphere.css and updated the interface README. node target/restored.cjs passed 19 routes at five widths, orbit, pause and reduced motion. Inspected 1440 and 390 px previews. python tools/check.py and git diff --check passed. Local preview only. To reverse, use target/review02-planet.png and restore desktop width min(90%,clamp(1080px,132vh,1630px)), ratio 2 and phone position 74%. Await visual review.
+
+## 2026-12-19 | R03.9 and R04 artwork preference
+
+Owner selected the original planet for the second design preview. This replaces the Review 02 planet only. Retain its motion, glass styling and individual Galaxy scenes. Other design work deferred.
+
+## 2026-12-18 | R03.9 and R04 design review 02
+
+[Local draft](../docs/interface/README.md) updates index.html, preview.js, theme.css and planet.png, adding atmosphere.css and galaxies.png. All routes share lighting, a star field and glass surfaces. Galaxy art carries into chat. Motion is optional. No app, backend or matrix changes. Owner review pending.
+
+Ran node --check docs/interface/preview.js and node target/review2.cjs in a disposable Edge profile. All 19 routes had content and no horizontal page overflow at widths 320, 390, 768, 1024 and 1440. Verified orbit movement, pause, emulated reduced motion, scope switching and separate simulated decisions. Visually inspected desktop, tablet and phone layouts. python tools/check.py and git diff --check passed. GPU load, physical phones and production accessibility remain unverified. Restore the five prior files from ignored target/interface-v1 and omit atmosphere.css and galaxies.png to return to review 01 while that local copy exists. Next collect visual feedback before implementation.
+
+## 2026-12-18 | R03.9 and R04 visual amendment
+
+Owner requested a second design exploration extending the reference's colours, lighting and sense of motion throughout the system. This supersedes limiting planetary styling to landing views. Maintain legible work surfaces and shared responsive navigation. Preview only, pending owner review.
+
+## 2026-12-18 | Cross-client design review 01
+
+R03.9, R04, R08–11, R17–22, R26, R28–30 and R32. [Design and walkthrough](../docs/interface/README.md) and local docs/interface/index.html, theme.css, preview.js and generated planet.png. Owner choices recorded below. No runtime dependencies or changes to installed apps. Draft awaiting review, separate from the pushed Phase 4 commit.
+
+Ran node --check docs/interface/preview.js and a local disposable Edge harness (node target/ui-review.cjs, ignored). All 19 routes rendered with content and without horizontal page overflow at 320, 390, 768, 1024 and 1440 CSS pixels. Switched Galaxy by card and dialog, exercised artwork toggle and verified one simulated decision remained scoped in UI state. Reviewed wide and narrow Observatory and wide chat screenshots. python tools/check.py and git diff --check passed. No live auth, provider, PWA installation, physical phone, screen reader or production isolation test. No Phase 5 acceptance or matrix changes. Roll back by removing the draft docs/interface files and related design entries. Next review the sample journeys before implementing the shared shell.
+
+## 2026-12-18 | R04-A navigation decision
+
+Owner chose The Observatory after sign-in and shared navigation adapted to screen size across desktop and installable web. Applies to the proposed design. The installed desktop still opens chat.
+
+## 2026-12-18 | R03.9 and R04 design direction
+
+Owner requested a shared UI/UX proposal across apps and web apps, with cinematic planetary imagery on the home and Galaxy views and quieter work screens. Draft for review only. No approval of production controls or changes to installed clients.
+
 ## 2026-12-18 | Phase 4 experimental closeout
 
 R08-A/B, R11-B, R12-B, R13-A/B, R20-B. [Evidence, commands, limits and rollback](p4.md) for experiments/p4-probe and contracts/phase-4.md. All four approved disposable checks passed, including two Windows release runs. Clippy unavailable. No production changes or matrix promotions. Next prepare the R03.9/R04 and Phase 5 design review.
