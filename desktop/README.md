@@ -2,6 +2,12 @@
 
 Open `target\bastion\Aarvak.exe` normally from the original Windows account. The location is unchanged. The executable now hosts Svelte in Tauri 2. The desktop build has no .NET or WinForms dependency. This unsigned local development build requires the original checkout, the Rust chat process and the installed runtimes.
 
+## Observatory
+
+Run target/bastion/Aarvak.exe from the repository root. After sign-in choose a Galaxy and **Ask Bernard**. Switch with the named button in the upper right. The menu beside it offers sign-out and appearance controls. Chat drafts remain in memory per Galaxy only while the signed-in shell stays open. The Inbox is disconnected.
+
+Under **Systems**, Memory Manager uses the active Galaxy. **Dashboard demo** uses only the synthetic Garden and Studio examples. Try Show graph, open a source, toggle Gaming Profile and revoke test access. Leaving the demo resets it. The profile only changes visual effects and graph rendering in the demo. [Verification and limits](../tracking/p5.md).
+
 ## Build
 
 Use 64-bit Windows, MSVC Rust, the Windows SDK, WebView2 Runtime and the Phase 0 native installations. Node 26.15.0 is expected under %LOCALAPPDATA%\Programs\Aarvak-Node\node-v26.15.0-win-x64, PostgreSQL 18.7 under %LOCALAPPDATA%\Aarvak-P0-04\pgsql\bin and Ollama on 127.0.0.1 port 11434 with the pinned 9B model. Close AARVAK before rebuilding. Run from the repository root.

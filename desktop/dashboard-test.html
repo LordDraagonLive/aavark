@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self'; img-src 'self'">
+  <title>Phase 5 · synthetic browser check</title>
+  <link rel="stylesheet" href="target/ui/theme.css">
+  <link rel="stylesheet" href="target/ui/atmosphere.css">
+  <link rel="stylesheet" href="target/ui/chat.css">
+  <script src="dashboard-check.js"></script>
+  <script>
+    // Test host only. Never copied into frontendDist. No session, disk or network calls.
+    let stream,epoch=0
+    window.__TAURI__={core:{Channel:class{},invoke:async(op,input)=>{
+      if(op==='status')return 'chat'
+      if(op==='connect'){stream=input.stream;return}
+      if(op==='chat' && input.frame.op==='select'){
+        stream.onmessage({op:'history',galaxy:input.frame.galaxy,rows:[],epoch:++epoch})
+        return
+      }
+      throw Error('Not available in the synthetic host')
+    }}}
+    window.addEventListener('load',async()=>{
+      const result=document.createElement('pre')
+      try{
+        const [graph,list]=await checkDashboards()
+        result.textContent='PASS · median transition ms (5 samples each) · graph '+graph+' · Gaming list '+list
+      }catch(e){result.textContent='FAIL · '+e.message}
+      document.body.prepend(result)
+    })
+  </script>
+  <script defer src="target/ui/app.js"></script>
+</head>
+<body></body>
+</html>

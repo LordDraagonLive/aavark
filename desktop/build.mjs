@@ -22,8 +22,11 @@ await build({absWorkingDir:process.cwd(),
   define:{'process.env.NODE_ENV':'"production"'}
 })
 copyFileSync('node_modules/@zip.js/zip.js/LICENSE','target/ui/zip-license.txt')
+for(const file of ['planet.png','galaxies.png','theme.css','atmosphere.css']){
+  copyFileSync('../docs/interface/'+file,'target/ui/'+file)
+}
 copyFileSync('chat.css','target/ui/chat.css')
-writeFileSync('target/ui/index.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AARVAK</title><link rel="stylesheet" href="chat.css"><script defer src="app.js"></script></head><body></body></html>')
+writeFileSync('target/ui/index.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AARVAK</title><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="atmosphere.css"><link rel="stylesheet" href="chat.css"><script defer src="app.js"></script></head><body></body></html>')
 
 // A small 32-bit Windows application icon, bottom-up DIB plus opacity mask.
 mkdirSync('shell/icons',{recursive:true})
@@ -46,6 +49,7 @@ if(process.argv.includes('--ui-only'))process.exit(0)
 cargo(['build'])
 cargo(['build'],'shell')
 if(process.argv.includes('--test')){
+  execFileSync(process.execPath,['trial.test.mjs'],{stdio:'inherit'})
   execFileSync(process.execPath,['archive.test.mjs','--desktop-fixture'],{stdio:'inherit'})
   cargo(['test'],'shell')
   execFileSync('cargo',['test','--locked','connected','--','--ignored','--nocapture'],{cwd:'shell',stdio:'inherit',timeout:260000})

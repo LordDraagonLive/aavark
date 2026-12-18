@@ -1,5 +1,13 @@
 # Session handoff
 
+## 2026-12-19 | Phase 5 demonstration closed
+
+R03.9, R04, R11-A, R20-B, R21-A/B, R26-A, R29-A, R30-A/B. [Evidence, measurements, limits and rollback](p5.md). Updated desktop/Chat.svelte, Observatory.svelte, Sky.svelte, Dashboards.svelte, trial.mjs, chat.css, build.mjs, tests and desktop README. Approved visual design at 46581e8. node desktop/build.mjs --test passed twice. The installed shell hash matched the compiled executable. Browser dashboard checks passed at three sizes. cargo fmt --check --manifest-path desktop/shell/Cargo.toml, python tools/check.py and git diff --check passed. Legacy external compatibility skipped. All dashboard data synthetic, Inbox disconnected, no native Gaming Profile enforcement or matrix changes. Next owner walkthrough and R32 voice readiness review.
+
+## 2026-12-19 | Phase 5 demonstration authorised
+
+Owner approved disposable checks of the four dashboards, scoped graph and list fallback, access denial and local rendering under simulated Gaming Profile. R11-A, R20-B, R21-A/B, R26-A, R29-A, R30-A/B. Use isolated synthetic examples, no live connections, system settings or new performance thresholds.
+
 ## 2026-12-19 | R03.9, R04 and R11-A design approved
 
 Massa confirmed Review 02 with the original blue-green planet restored. Adopt the shared navigation, Observatory after sign-in, Galaxy artwork and reduced-motion options for the local prototype. This supersedes draft status of the visual design. Simulated data and controls in docs/interface are examples only. No new grants or changes to login policy. Preview walkthrough, checks and rollback recorded below. Next integrate with the local desktop.
