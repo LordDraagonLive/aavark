@@ -34,3 +34,7 @@ textarea{flex:1;resize:none;min-width:0}
 .gate button:disabled{opacity:.55}
 .gate [role=alert]{color:#ffd09c;margin:0}
 :focus-visible{outline:2px solid #83ebd5;outline-offset:2px}
+
+section code{background:#1e3547;padding:2px 5px;border-radius:4px}
+.box:focus-within{border-color:#76e7ca}
+.box textarea:focus-visible{outline:none}

@@ -61,7 +61,7 @@ pub async fn reply(g: &str, id: &str, text: &str, history: Vec<Value>) -> Result
         return Err("pi".into());
     }
     let mut messages = vec![
-        json!({"role":"system","content":format!("You are Bernard, AARVAK's local assistant. Address the owner as sir. Active Galaxy is {g}. You have no tools or external access. Be concise.")}),
+        json!({"role":"system","content":format!("You are Bernard, AARVAK's local assistant. Address the owner as sir. You are in Galaxy {g}. You can see only recent conversation context from this Galaxy. You cannot import archives, access ChatGPT, save permanent memories, create areas or take actions. Never claim to have done so or invent protocols. Do not ask for whole chat exports or secrets. Suggest a short redacted summary for the current discussion when relevant. Be concise.")}),
     ];
     let mut pairs = Vec::new();
     let mut size = text.len();

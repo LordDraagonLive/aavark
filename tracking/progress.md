@@ -1,5 +1,16 @@
 # Session handoff
 
+## 2026-12-18 | Storage and chat hardening
+
+R17-B.01 to 03, R09-A.02 and R04-A.01. Tested desktop/storage-access.ps1 using Windows PowerShell 5.1 with process-only RemoteSigned. Disposable inheritance and rollback passed. Applied -Apply with AARVAK closed, backed up the root DACL and verified 1737 entries. Retained WebView app-container grants. No live chat read or live database connection. [Rollback and limitations](../desktop/README.md).
+
+Added transaction scope and PostgreSQL row policies to desktop/src plus direct role checks in desktop/test.py. python -B desktop/test.py passed scoped and unscoped reads, foreign owner and Galaxy denial, transaction reset, rejected cross-scope insertion, Pi and restart checks. Policy installation on the real cluster occurs on next launch. Updated the model instruction and Chat.svelte to clarify local limitations and show inline emphasis and code as escaped text. node desktop/build.mjs --test passed including the hidden desktop check in 14.11 seconds. No guarantee of model compliance or live recovery. No matrix promotion. Continue the approved disposable Phase 2 demonstration.
+
+## 2026-12-18 | Owner approval for storage hardening and Phase 2 tests
+
+Restrict local chat storage to the current Windows account, SYSTEM and administrators after a disposable check, permissions backup and shutdown. Approved synthetic Phase 2 checks for memory correction, English and Sinhala retrieval, citations, versions and deterministic totals. No real archive ingestion or permanent memory policy.
+
+
 ## 2026-12-18 | Native Tauri desktop checkpoint
 
 R04-A.01, R05-A.01, R09-A.02, R17-A.01 to 03 and R17-B.03. Replaced windows/bastion with desktop/shell, desktop/App.svelte and the Tauri channel in desktop/Chat.svelte. Updated build.mjs, chat.css, .gitignore, launch notes and links. Removed the WinForms application, runtime assemblies and old build tooling. The standalone historical Windows token experiment is outside the desktop build. Keep target/bastion/Aarvak.exe as the launch path. [Build, boundaries and recovery notes](../desktop/README.md).

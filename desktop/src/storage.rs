@@ -194,11 +194,28 @@ impl Database {
             cipher: ChaCha20Poly1305::new_from_slice(&keys[..32]).unwrap(),
             _server: server,
         };
-        sqlx::query("UPDATE turns SET state='interrupted' WHERE owner=$1 AND state='pending'")
-            .bind(&db.owner)
-            .execute(&db.pool)
-            .await?;
+        for galaxy in crate::GALAXIES {
+            let mut tx = db.scoped(galaxy).await?;
+            sqlx::query("UPDATE turns SET state='interrupted' WHERE owner=$1 AND galaxy=$2 AND state='pending'")
+                .bind(&db.owner).bind(galaxy).execute(&mut *tx).await?;
+            tx.commit().await?;
+        }
         Ok(db)
+    }
+    // Transaction-local settings never follow a pooled connection into another request.
+    async fn scoped(&self, g: &str) -> Result<sqlx::Transaction<'_, sqlx::Postgres>> {
+        if !crate::GALAXIES.contains(&g) {
+            return Err("scope".into());
+        }
+        let mut tx = self.pool.begin().await?;
+        sqlx::query(
+            "SELECT set_config('aarvak.owner',$1,true),set_config('aarvak.galaxy',$2,true)",
+        )
+        .bind(&self.owner)
+        .bind(g)
+        .execute(&mut *tx)
+        .await?;
+        Ok(tx)
     }
     fn aad(&self, g: &str, id: &str, role: &str) -> String {
         format!("v1/{}/{g}/{id}/{role}", self.owner)
@@ -236,6 +253,7 @@ impl Database {
         Ok(String::from_utf8(plain)?)
     }
     pub async fn history(&self, g: &str, before: i64) -> Result<Vec<Value>> {
+        let mut tx = self.scoped(g).await?;
         type Row = (i64, String, Vec<u8>, Option<Vec<u8>>, String);
         let rows: Vec<Row> = sqlx::query_as(
             "SELECT seq,id,prompt,answer,state FROM turns
@@ -244,8 +262,9 @@ impl Database {
         .bind(&self.owner)
         .bind(g)
         .bind(before)
-        .fetch_all(&self.pool)
+        .fetch_all(&mut *tx)
         .await?;
+        tx.commit().await?;
         let mut turns = Vec::new();
         for (seq, id, prompt, answer, state) in rows.into_iter().rev() {
             let text = self.open(g, &id, "user", &prompt)?;
@@ -257,6 +276,7 @@ impl Database {
         Ok(turns)
     }
     pub async fn begin(&self, g: &str, id: &str, text: &str) -> Result<bool> {
+        let mut tx = self.scoped(g).await?;
         let sealed = self.seal(g, id, "user", text)?;
         let row = sqlx::query(
             "INSERT INTO turns(owner,galaxy,id,prompt,model,state)
@@ -267,7 +287,7 @@ impl Database {
         .bind(id)
         .bind(sealed)
         .bind(MODEL)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
         if row.rows_affected() == 0 {
             let existing: Vec<u8> = sqlx::query_scalar(
@@ -276,16 +296,19 @@ impl Database {
             .bind(&self.owner)
             .bind(g)
             .bind(id)
-            .fetch_one(&self.pool)
+            .fetch_one(&mut *tx)
             .await?;
             if self.open(g, id, "user", &existing)? != text {
                 return Err("conflict".into());
             }
+            tx.commit().await?;
             return Ok(false);
         }
+        tx.commit().await?;
         Ok(true)
     }
     pub async fn finish(&self, g: &str, id: &str, state: &str, reply: Option<&str>) -> Result<()> {
+        let mut tx = self.scoped(g).await?;
         let sealed = reply
             .map(|s| self.seal(g, id, "assistant", s))
             .transpose()?;
@@ -298,11 +321,12 @@ impl Database {
         .bind(id)
         .bind(sealed)
         .bind(state)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
         if count.rows_affected() != 1 {
             return Err("turn".into());
         }
+        tx.commit().await?;
         Ok(())
     }
 }

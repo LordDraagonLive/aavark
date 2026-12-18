@@ -1,5 +1,9 @@
 <script>
   import {onMount,tick} from 'svelte'
+  // Only two inline styles. Keep HTML and links inert, including during streaming.
+  function parts(text) {
+    return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g)
+  }
   const names={personal:'Personal',helagen:'HelaGen',osusala:'Adhikari Osusala',development:'AARVAK Development'}
   export let logout
   export let lock
@@ -84,7 +88,13 @@
     {#each rows as row}
       <p class="user">{row.text}</p>
       <strong>BERNARD</strong>
-      <p>{row.state==='pending' ? partial || 'Thinking...' : row.state==='failed' ? 'No local reply. Check that Ollama is running and the selected model is installed.' : row.reply ?? row.state}</p>
+      {#if row.reply}
+        <p>{#each parts(row.reply) as part,i}{#if i%2===0}{part}{:else if part.startsWith('**')}<b>{part.slice(2,-2)}</b>{:else}<code>{part.slice(1,-1)}</code>{/if}{/each}</p>
+      {:else if row.state==='pending'}
+        <p>{partial || 'Thinking...'}</p>
+      {:else}
+        <p>{row.state==='failed' ? 'No local reply. Check that Ollama is running and the selected model is installed.' : row.state}</p>
+      {/if}
     {/each}
   </section>
   <footer>
@@ -98,6 +108,6 @@
         <button disabled={busy||!draft.trim()} onclick={send}>Send</button>
       {/if}
     </div>
-    <span>Enter to send &middot; Shift + Enter for a new line &middot; Text only</span>
+    <span>Enter to send &middot; Shift + Enter for a new line &middot; Local chat only &middot; No archive import or permanent memory</span>
   </footer>
 </main>

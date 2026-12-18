@@ -6,6 +6,7 @@ use tokio::time::{Duration, timeout};
 use zeroize::Zeroizing;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
+const GALAXIES: [&str; 4] = ["personal", "helagen", "osusala", "development"];
 const MODEL: &str = "huihui_ai/qwen3.5-abliterated:9b";
 fn emit(v: Value) -> Result<()> {
     let mut out = std::io::stdout().lock();
@@ -59,7 +60,7 @@ async fn run() -> Result<()> {
         let g = c["galaxy"].as_str().unwrap_or("");
         let op = c["op"].as_str().unwrap_or("");
         let mut before = i64::MAX;
-        if op == "select" && matches!(g, "personal" | "helagen" | "osusala" | "development") {
+        if op == "select" && GALAXIES.contains(&g) {
             galaxy = g.to_owned();
             epoch += 1;
         } else if g.is_empty() || g != galaxy || c["epoch"] != epoch {

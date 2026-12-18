@@ -37,6 +37,27 @@ def stop():
     assert child.wait(timeout=30) == 0
 
 
+def verify_policy():
+    # Connect only to this disposable cluster as the same limited runtime role.
+    cluster = Path(folder)/auth["owner"]/"pg18"
+    port = (cluster/"postmaster.pid").read_text().splitlines()[3]
+    assert port.isdigit()
+    psql = Path(os.environ["LOCALAPPDATA"])/"Aarvak-P0-04/pgsql/bin/psql.exe"
+    def probe(query):
+        return subprocess.run([psql,"-X","-w","-Atq","-v","ON_ERROR_STOP=1","-h","127.0.0.1",
+            "-p",port,"-U","aarvak_chat","-d","postgres"],input=query,capture_output=True,
+            text=True,timeout=10,env=dict(SystemRoot=os.environ["SystemRoot"],PGPASSWORD=auth["keys"][128:]))
+    setup = f"BEGIN; SET LOCAL aarvak.owner='{auth['owner']}'; SET LOCAL aarvak.galaxy='personal';"
+    count = "SELECT count(*) FROM turns;"
+    result = probe(count + setup + count + "SET LOCAL aarvak.galaxy='helagen';" + count +
+        "SET LOCAL aarvak.galaxy='personal'; SET LOCAL aarvak.owner='other';" + count + "ROLLBACK;" + count)
+    assert result.returncode == 0 and result.stdout.split()==["0","1","0","0","0"]
+    denied = probe(setup + """INSERT INTO turns(owner,galaxy,id,prompt,model,state)
+        SELECT owner,'helagen',id,prompt,model,'pending' FROM turns; ROLLBACK;""")
+    assert denied.returncode != 0 and "row-level security" in denied.stderr
+    print("PASS unscoped, allowed, foreign Galaxy, foreign owner, reset, denied cross-Galaxy insert")
+
+
 with tempfile.TemporaryDirectory(prefix="aarvak-chat-") as folder:
     try:
         assert start() == []
@@ -55,6 +76,7 @@ with tempfile.TemporaryDirectory(prefix="aarvak-chat-") as folder:
             reply += obj["text"]
         send(turn)
         assert len(read("history")["rows"]) == 1
+        verify_policy()
         send(cancel)
         read("pending")
         send(dict(cancel, op="cancel"))

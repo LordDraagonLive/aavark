@@ -12,3 +12,12 @@ CREATE TABLE IF NOT EXISTS turns (
   CHECK ((state='complete') = (answer IS NOT NULL))
 );
 GRANT SELECT, INSERT, UPDATE(answer,state) ON turns TO aarvak_chat;
+
+-- The limited chat role defaults to zero visible rows without both settings.
+ALTER TABLE turns ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS scoped_turns ON turns;
+CREATE POLICY scoped_turns ON turns TO aarvak_chat
+  USING (owner = current_setting('aarvak.owner', true)
+     AND galaxy = current_setting('aarvak.galaxy', true))
+  WITH CHECK (owner = current_setting('aarvak.owner', true)
+     AND galaxy = current_setting('aarvak.galaxy', true));
