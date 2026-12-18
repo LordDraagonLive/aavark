@@ -1,0 +1,15 @@
+{
+  "purpose": "Synthetic parity cases for Cedar and OPA, not production policy",
+  "request": {"actor": "fixture-user", "scope": "fixture-shop", "action": "stock.read", "target": "fixture-item"},
+  "grant": {"actor": "fixture-user", "scope": "fixture-shop", "action": "stock.read", "target": "fixture-item", "expires_at": 200, "revoked": false},
+  "dispatch_at": 150,
+  "cases": [
+    {"id": "current-grant", "expected": "allow"},
+    {"id": "missing-grant", "remove_grant": true, "expected": "deny"},
+    {"id": "missing-scope", "request_patch": {"scope": null}, "expected": "deny"},
+    {"id": "foreign-scope", "request_patch": {"scope": "fixture-other"}, "expected": "deny"},
+    {"id": "expired-grant", "grant_patch": {"expires_at": 149}, "expected": "deny"},
+    {"id": "revoked-after-planning", "planning_expected": "allow", "grant_patch": {"revoked": true}, "expected": "deny"},
+    {"id": "engine-unavailable", "engine_unavailable": true, "expected": "blocked"}
+  ]
+}

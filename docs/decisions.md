@@ -14,3 +14,7 @@ Each row records an owner direction, rationale and a condition for review. Appro
 | ADR-08 R28/R29 | Separate private Git repositories and encrypted backups | Version eligible exports while testing full restoration independently. |
 | ADR-09 R31 | Rust first, TypeScript boundary, staged delivery | Evaluate implementation effort and performance before commitment. |
 | ADR-10 R32 | VoiceStudio only with existing Bernard voice | Keep identity consistent. Benchmark engine, licence and local latency before activation. |
+
+## Local Phase 1 prototype · 2026-12-18
+
+Owner approved provisional refinements to ADR-01, ADR-05 and ADR-09 following the [Phase 0 review](../tracking/p0-10.md). Use native Windows Ollama on the tested machine, Svelte for the first UI and Docker in Debian WSL2 for isolated Activepieces CE evaluation. Review again with integrated performance, accessibility and supported management evidence. No selection of a policy engine or vault. No live workflow activation.

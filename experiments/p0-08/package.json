@@ -1,0 +1,15 @@
+{
+  "name": "aarvak-p0-08",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "svelte": "5.61.1"
+  }
+}
