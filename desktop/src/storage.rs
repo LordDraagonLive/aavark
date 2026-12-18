@@ -37,7 +37,13 @@ struct Server {
 
 fn command(bin: &Path, name: &str) -> Command {
     let mut cmd = Command::new(bin.join(name));
-    cmd.creation_flags(0x08000000)
+    // initdb can crash with STATUS_ACCESS_VIOLATION when launched without
+    // both COMSPEC and PATH. Supply system tools even in a stripped environment.
+    let system =
+        PathBuf::from(env::var_os("SystemRoot").expect("Windows system root")).join("System32");
+    cmd.env("COMSPEC", system.join("cmd.exe"))
+        .env("PATH", system)
+        .creation_flags(0x08000000)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

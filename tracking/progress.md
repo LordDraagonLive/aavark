@@ -1,5 +1,12 @@
 # Session handoff
 
+## 2026-12-18 | Phase 1 Windows initdb startup correction
+
+R09-A.02, R17-A.02. The reported initdb popup likely came from the earlier stripped-environment probe. No normal chat directory or matching event timestamp was available to establish its origin. Disposable initdb runs reproduced 0xc0000005 without PATH and COMSPEC. Adding either alone succeeded. APPDATA or USERPROFILE alone did not help. desktop/src/storage.rs now supplies System32 and its cmd.exe for PostgreSQL child processes. desktop/test.py deliberately omits both inherited settings.
+
+cargo build --offline --locked, desktop/test.py via Python runpy with Windows error dialogs disabled, and python -B windows/bastion/build.py --connected passed including restart, Pi streaming, hidden desktop send and logout. No real account or database changes. Roll back the two source edits and rebuild to return to the previous desktop environment handling. Next check is ordinary owner launch. No product matrix change.
+
+
 ## 2026-12-18 | Phase 1 local prototype checkpoint
 
 R03.9-A.01?02, R04-A.01?02, R05-A.01?02, R09-A.02, R17-A.01?03. Connected windows/bastion to desktop/ Rust, SQLx, Svelte and restricted Pi. See [launch and storage notes](../windows/bastion/README.md). Updated README and ignored build outputs. Real local text inference only. The [separate synthetic harness](p1-chat.md) demonstrates task budgets, approvals, receipts, verification and recovery. These controls are not connected to live actions. No matrix promotion or production acceptance.

@@ -14,7 +14,8 @@ def start():
     global child
     child = subprocess.Popen([here/"target/debug/aarvak-chat.exe"], stdin=-1, stdout=-1,
         text=True, encoding="utf8", env=dict(SystemRoot=os.environ["SystemRoot"],
-        PATH=os.environ["SystemRoot"]+"/System32", COMSPEC=os.environ["COMSPEC"], USERPROFILE=folder, APPDATA=folder, TEMP=folder, TMP=folder, AARVAK_ROOT=folder, AARVAK_DESKTOP=str(here),
+        # Deliberately omit COMSPEC and PATH to exercise native bootstrap.
+        TEMP=folder, TMP=folder, AARVAK_ROOT=folder, AARVAK_DESKTOP=str(here),
         AARVAK_NODE=shutil.which("node"), AARVAK_PG=str(Path(os.environ["LOCALAPPDATA"])/"Aarvak-P0-04/pgsql/bin")))
     send(auth)
     send(dict(op="select", galaxy="personal"))
