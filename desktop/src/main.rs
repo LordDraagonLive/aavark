@@ -124,3 +124,6 @@ async fn main() {
         let _ = emit(json!({"op":"error"}));
     }
 }
+
+#[cfg(test)]
+mod phase2;

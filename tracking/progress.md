@@ -1,5 +1,14 @@
 # Session handoff
 
+## 2026-12-18 | Phase 2 disposable demonstration
+
+R09-B.01 to 02, R10-A.04 to 05, R10-B.02 to 04 and R22-B.01 to 02. Added desktop/phase2.py and test-only desktop/src/phase2.rs via desktop/src/main.rs. Run python -B desktop/phase2.py after the desktop build. The native Windows check passed with temporary PostgreSQL and the pinned local Pi adapter. Two runs took 14.65 and 15.28 seconds inside the test runner. Temporary cluster cleanup passed.
+
+Correcting a Monday fixture to Friday removed Monday from current Personal results while retaining the original version and a separate Development entry. English and Sinhala literal searches returned revision 2. Its citation opened. Foreign owner, foreign Galaxy, missing version and stale edit checks passed. A separate document revision preserved the original text. The local model extracted rows A and C. Rust independently verified membership, excluded the void row and computed 3 x 1200 + 2 x 350 = 4300 in fixture units. Incorrect selections, duplicate rows, model-supplied totals and overflow were rejected.
+
+Limited to a synthetic fixed document format, connection-local test data and programmatic citations. No real archive, live memory writes, semantic search, product UI, cross-restart persistence or candidate benchmark. No selection of a primary memory engine or matrix changes. Rollback removes the two test files and test-only module declaration. Next choose the first memory workflow before using real data.
+
+
 ## 2026-12-18 | Storage and chat hardening
 
 R17-B.01 to 03, R09-A.02 and R04-A.01. Tested desktop/storage-access.ps1 using Windows PowerShell 5.1 with process-only RemoteSigned. Disposable inheritance and rollback passed. Applied -Apply with AARVAK closed, backed up the root DACL and verified 1737 entries. Retained WebView app-container grants. No live chat read or live database connection. [Rollback and limitations](../desktop/README.md).
