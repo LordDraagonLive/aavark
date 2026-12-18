@@ -10,6 +10,7 @@ static NEXT: AtomicU64 = AtomicU64::new(1);
 pub enum Source {
     TaskCollection,
     Repository,
+    Workflow,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

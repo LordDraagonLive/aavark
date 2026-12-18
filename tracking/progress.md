@@ -1,5 +1,21 @@
 # Session handoff
 
+## 2026-12-18 | Phase 3 disposable CE checkpoint
+
+R14-A.01 to 03, R14-B.02, R15-B.01 to 02 and R21-B. Added experiments/p3-ce, the ce_gate binary and Workflow scope to experiments/p3-connectors, and locked SHA-256 dependencies. [Commands, test design and cleanup](p3-ce.md). Ran cargo build --locked --offline --manifest-path experiments/p3-connectors/Cargo.toml --bin ce_gate and python -B experiments/p3-ce/run.py. The initial interactive run passed. A fresh instance answered readiness before draft registration succeeded. It returned 404 and was removed. Repeated with bounded draft-only retries and the complete scripted run passed.
+
+Concurrent requests for one synthetic occurrence produced one CE run and one verified local receipt across a CE restart. Separate Rust processes denied competing owner, wrong scope, revocation, altered payload, mismatched output and version. An unsubmitted intent remained unresolved. The final flow was disabled. Verified zero labelled containers and no lease. The 12 offline connector regression tests, formatting, python tools/check.py and git diff --check passed.
+
+No live integrations or product acceptance. Phase 3 simulation coverage now includes all five roadmap areas. Live ERPNext remains deferred. Remaining work includes durable production grants, active workflow recovery, destination verification and supported integration paths. Rollback removes the test harness and reverts the probe changes. Next safe step is owner review of a reversible low-risk Phase 4 optimisation and bounded delegation experiment.
+
+
+## 2026-12-18 | Phase 3 CE preparation
+
+R14-A and R14-B. Owner requested continuation. Confirmed Docker 29.10.2 and the P0-06 image digest for Activepieces CE 0.95.0 in Debian. The unprivileged WSL account still lacks Docker socket access. No permission changes. No authorization for external connections or real workflows.
+
+Owner approved a disposable Debian Docker CE test with generated credentials and cleanup. AARVAK owns a synthetic trigger. Check duplicate suppression across restart, independent receipt verification and revoked request denial. This does not establish production retry policy.
+
+
 ## 2026-12-18 | Phase 3 offline source and Inbox checkpoint
 
 R12-B.02, R15-A.02, R16-A.01, R16-B.03, R19-A.01 to 03, R23-A.02 and R24-B.03. Added [offline contract](../contracts/phase-3.md), [source grants](../experiments/p3-connectors/src/source.rs) and [Dispatch fixture](../experiments/p3-connectors/src/dispatch.rs) to the Rust probe. Split the deferred ERPNext question from GitHub connector authorization in questions.md.
