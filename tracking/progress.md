@@ -1,6 +1,70 @@
 # Session handoff
 
-Current state — P0-01 complete. P0-02 and [P0-03](p0-03.md) passed their approved synthetic checks. Resume in [Pi](pi-handoff.md) for P0-04 planning. The developer CLI lists all four providers. The [product subscription catalog](pi-subscriptions.md) remains inactive. No production capability is enabled.
+## 2026-12-18 — R17-A.01–03 first enrolment decision
+
+Owner chose Option A, superseding the initial enrolment hold. Use a local setup command under the designated local Windows account. Create the AARVAK password, confirm TOTP and close first registration. No Microsoft account or email required. Updated tracking/questions.md and docs/SRS.md. No identity data collected, setup implemented or account enrolled. Next test the designated account boundary, interrupted enrolment and duplicate setup in isolation. Rollback removes only this documentation change if superseded. Checks: python tools/check.py and git diff --check.
+
+## 2026-12-18 — Phase 1 disposable scoped read passed
+
+R03.9-A/B, R09-A.02, R12-B.02, R17-A.01–03 and R21-B.01 exploration. [Fixture and results](p1-read.md) cover experiments/p1-read, contracts/phase-1.md and the owner's approved local subset. Updated docs/SRS.md and tracking/questions.md for the R17 preference, retaining the original clause for traceability. The owner's preferred login method is resolved. Initial enrolment authority is still open. No matrix promotion.
+
+Generated Cargo.lock and built with cargo build --locked. The first harness run failed on a numeric Windows environment value. Converted the ephemeral port to a string. Two subsequent python -B experiments/p1-read/run.py runs passed, including the final added restart denials. Installed missing rustfmt 1.11.0-stable via rustup component add rustfmt. cargo fmt --manifest-path experiments/p1-read/Cargo.toml --check, python tools/check.py and git diff --check passed. No live credentials or ERP. Rollback removes only the new p1-read experiment, report and matching implementation notes. Keep shared Cargo cache, existing staged files and owner decision history. rustup component remove rustfmt is optional if no longer used. Next resolve first owner enrolment authority before implementing authentication.
+
+## 2026-12-18 — First Phase 1 fixture authority
+
+Owner approved the disposable scoped read implementation and tests under contracts/phase-1.md using only synthetic sessions and two Galaxies. Cover retry conflicts, cancellation, revocation, restart and independent readback. No real authentication or ERP access.
+
+## 2026-12-18 — R17-A.03 supersession
+
+The owner chose password plus TOTP first even after passkey enrolment, with the enrolled passkey offered as an alternative. This supersedes any passkey-first wording and resolves the login preference hold. No change to step-up or recovery requirements. This decision does not establish working authentication.
+
+Current state — Phase 0 local review complete. [P0-10](p0-10.md) records provisional choices. GPU release was unmeasured. External CE management support is unresolved. The [product subscription catalog](pi-subscriptions.md) remains inactive. No production capability is enabled.
+
+## 2026-12-18 — Phase 1 prototype choices
+
+Drafted [phase-1.md](../contracts/phase-1.md) for R03.9-A/B, R04-A.01, R09-A.02–03, R12-B.02, R17-A and R18-A.02–03. Next resolve R17-A.03 and confirm acceptance for the first integration slice. No sign-in or production work implemented. python tools/check.py and git diff --check passed. Rollback removes only the proposal and corresponding progress text. Keep owner decisions as history.
+
+Owner approved native Windows Ollama, Svelte for the first UI and Debian Docker for isolated CE testing provisionally for a local Phase 1 prototype. This supersedes the P0-10 decision hold for these three choices only. R29-A.02, R31-A.02 and R14-A.01. Policy engine, vault and live automation remain open. Recorded in docs/decisions.md and tracking/p0-10.md. Revisit these choices with integrated evidence before release.
+
+## 2026-12-18 — P0-07 placement and P0-10 review
+
+R20-B.02, R29-A.02, R30-B.04 and R31-B.02–04. Ran python experiments/p0-07/bench.py windows and wsl separately. Both passed CPU inference, simulated unload and resume with the approved read-only model. [Measurement report](p0-07.md) records commands, limits, cleanup and rollback. Windows resume 4.625 s and WSL2 Docker resume 39.188 s. No running fixture or volume remains. Docker cache retained. P0-10 collects ADR proposals, unresolved evidence and release impact. Next confirm provisional choices before promotion. Rollback removes only these reports, associated experimental files and progress edits, preserving pre-existing work. python tools/check.py and both working and cached git diff --check passed with line-ending warnings.
+
+## 2026-12-18 — Phase 0 independent checks
+
+R04-A.01, R18-A.02–03, R31-A.02 and R28-B.04, R29-B.01. [P0-08](p0-08.md) and [P0-09](p0-09.md) passed their approved synthetic checks. See reports for files, pins, limits, commands and rollback. Rechecked npm.cmd test --prefix experiments/p0-08, python -B experiments/p0-09/restore.py, python -B experiments/p0-04/run.py, python tools/check.py and git diff --check. All passed with Git line-ending warnings. Git staging changed independently during testing. Preserve the current index. No product matrix updates.
+
+## 2026-12-18 — P0-08 and P0-09 authorisation
+
+Owner approved both disposable backlog experiments as written. No framework decision, recovery threshold or production policy.
+
+## 2026-12-18 — P0-06 results and P0-07 authorisation
+
+[P0-06](p0-06.md) passed the local checklist. R14-A.01–02 and R31-B.01–02 evidence, commands, limits and rollback are in that report. For R20-B.02, R29-A.02 and R30-B.04 the owner approved both Windows and disposable WSL2 Ollama benchmarks now using only the existing 9B model read-only, one short synthetic prompt, unload and resume. No new model downloads.
+
+## 2026-12-18 — P0-06 owner confirmation
+
+R14-A.01–02 and R31-B.01–02. Owner approved the backlog P0-06 checklist. Send the same synthetic occurrence twice and record observed behaviour without defining a duplicate suppression rule.
+
+## 2026-12-18 — P0-06 PowerShell access check
+
+R29-A.02, R31-B.02. Get-Command docker found no Windows command. From PowerShell, wsl.exe -d Debian --exec docker --version returned 29.10.2. Ordinary docker ps was denied at the socket and sudo -n required a password. As Debian root, docker run --pull never --rm --network none hello-world passed and docker ps showed no running containers. Verified temporary function resolution only, skipped interactive password entry. No profile or permission changes. R14-A.01 remains pending. Next run the pinned disposable Activepieces CE flow checks before advancing to P0-07. Rollback removes this entry only.
+
+## 2026-12-18 — P0-06 Docker installation
+
+R29-A.02 and R31-B.01–02. Supersedes the missing guest and engine findings. Owner installed Debian and authorised Docker. wsl -l -v and /etc/os-release confirmed Debian 13.5 running on WSL2 with systemd. Added curl, CA prerequisites and signed Docker trixie stable apt source. apt-get install --no-remove --no-install-recommends and dpkg-query -W verified docker-ce and docker-ce-cli 5:29.10.2, containerd.io 2.4.3, docker-buildx-plugin 0.39.1 and docker-compose-plugin 5.8.1 (all suffix -1~debian.13~trixie). Docker service and socket enabled in Debian. docker compose version passed. docker run --rm --network none hello-world exited zero, image digest sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1 cached. No group grant. No matrix change. Next test pinned disposable CE. P0-07 timings and restart untested.
+
+Rollback if unused after checking dependencies and data. Remove the cached test image, stop docker.socket and docker.service, apt remove the five listed packages, remove /etc/apt/sources.list.d/docker.list and /etc/apt/keyrings/docker.asc and refresh apt. Preserve Debian, shared dependencies and data.
+
+## 2026-12-18 — P0-04 through P0-07 installation audit
+
+Windows fixture recheck (R31-A.01–02, R12-B.02, R17-B.03). Python ran experiments/p0-04/run.py and experiments/p0-05/{run,age_probe,bao_probe}.py. All four exited zero, including disposable database restart and cleanup, revocation at dispatch and isolated recovery.
+
+R29-A.02 and R31-B.01–02. Owner delegated runtime selection. Choose Docker Engine with Compose inside Debian WSL2 for the local trial, following the [Activepieces Docker route](https://www.activepieces.com/docs/install/options/docker) and [Debian packages](https://docs.docker.com/engine/install/debian/). No second engine or Desktop needed. This resolves the previous open runtime choice only.
+
+Host profile checks with wsl --version, --status and -l -v found WSL 3.0.5.0, default 2 and zero distributions. Get-AppxPackage, registry, PATH and standard storage checks found no Debian package or guest disk in those locations. Docker absent from checked paths and app entries. Staged Podman 6.2.1 machine list empty. Loopback Ollama /api/version and /api/tags reported 0.40.23 and one model. P0-06 and guest comparison blocked. Native timing skipped. No inference, CE run, matrix change or installation. Next confirm fresh Debian setup or recover a known prior disk, verify guest boot, then pin and smoke-test Docker before CE. Roll back by removing only this progress entry.
+
+Earlier checkpoint — P0-01 through P0-06 and P0-08 through P0-09 had local evidence. The WSL2 comparison was still pending then.
 
 Append a dated entry with task and clause IDs, owner-confirmed criteria, branch or revision, work performed, commands, observed outcomes, evidence locations, skipped checks, risks, cleanup or rollback, open questions and next independent step.
 
@@ -141,3 +205,59 @@ R06-A.01 and R26-A.01, master at `033edd7`. The owner reported Ollama missing fr
 ## 2026-12-18 — Switch to Pi for P0-04 planning
 
 R05-A.01, R05-B.02 and R26-A.01–03 preparation on master at `033edd7`. Owner confirmed picker refresh. Updated this log and pi-handoff.md. Passed `python experiments/p0-02/run.py`, `python experiments/p0-02/pi/test_gate.py -v`, `python experiments/p0-03/run.py`, the restricted Node check-subscriptions.ts command, `python tools/check.py` and `git diff --check`. No live test or matrix change. Pending work includes untracked code and evidence. Review and checkpoint before branching. Confirm the P0-04 plan and download authority before implementation. Roll back only this entry, the summary change and the resume section.
+
+## 2026-12-18 — P0-04 native Windows setup
+
+On `master` at `ceb8529`, owner approved the proposed native Windows route and authorised download and setup. Scope preparation: R03.9-A.02, R03.9-B.02, R09-B.01, R10-B.03 and R31-A.01. Proposed fixture checks remain: two Galaxies with identical labels, exact scoped queries returning zero foreign IDs, composite FK rejection, durable replay and clean reseed. No product policy or matrix change.
+
+Staged EDB PostgreSQL 18.7-4 Windows x64 ZIP in `%LOCALAPPDATA%\Aarvak-P0-04`; `sha256sum -c` matched the EDB sidecar (`c9bf7cec5fc3943bd89a3212db22d23394b1b14fa021432395bd1cbd05e77347`). Downloaded upstream pgvector v0.8.7 at immutable commit `f37c13f68b57d2c3472b2214fbcff699d6d34876` (archive SHA-256 `83d673c3b287cddbf3879f86215f043f2c2b56c69d37b2a77504910db1ed6e56`, locally recorded, not an independently published checksum). Reviewed the upstream Windows build instructions and primary PostgreSQL and pgvector licence notices. Used `vswhere`, the existing x64 `vcvars64.bat`, `nmake /F Makefile.win` and `nmake /F Makefile.win install`, targeting only the extracted `pgsql` directory. No elevation, service, PATH change or account use. A first command hit shell quoting; a local batch wrapper succeeded.
+
+Smoke check: `initdb` (SCRAM), `pg_ctl` on loopback, and `psql` with `CREATE EXTENSION vector` returned `18.7|0.8.7|1` for versions and a known distance. The first smoke driver timed out with a live test postmaster; explicitly stopped it and removed its exact scratch directory. Retried without captured server-control output, passed, stopped the cluster, removed scratch data and confirmed the test port no longer accepted connections. Full scoped joins, plans, concurrent replay, restart/reseed and SQLx checks were not run. The pre-existing untracked Pi `models.json` was left untouched.
+
+Rollback: with no test process running, remove only `%LOCALAPPDATA%\Aarvak-P0-04` and this tracking entry/status update. Next safe step: implement and run the isolated SQL/psql fixture, using file logging or non-pipe output for PostgreSQL server control.
+
+## 2026-12-18 — P0-04 fixture validation
+
+On `master` at `ceb8529`, validated the owner-approved synthetic criteria for R03.9-A.02, R03.9-B.02, R09-B.01, R10-B.03 and R31-A.01. Added `experiments/p0-04/fixture.sql`, `experiments/p0-04/run.py` and [P0-04 evidence](p0-04.md). Two final runs of `python experiments/p0-04/run.py` passed with matching seed digest, correct scoped counts and vector order, zero foreign IDs, FK and replay conflict rejection, one effect per scoped key, restart and clean reseed. Logged query plans using `EXPLAIN (ANALYZE, BUFFERS)`. Both temporary clusters stopped, ports closed and data removed on each run. No new downloads, host settings, accounts or commits. No full product clause proven; matrix unchanged. SQLx, ANN, arbitrary SQL isolation, crash recovery and P0-09 restore were not tested. Rollback by removing only the new experiment and evidence and reverting this entry/status update; leave staged tools intact if still in use. Next safe step: propose P0-05 policy and vault fixtures before installing dependencies or activating anything.
+
+## P0-05 — Prerequisite review
+
+On `master` at `ceb8529`, reviewed ADR-04, the governance and technology notes, and SRS R12-B.02, R17-B.03, R18-A.04 and R31-A.02. `where.exe opa cedar age` did not resolve those tools on PATH; custom installs were not checked. Proposed comparing Cedar and OPA on the same scoped grant/expiry/revocation fixture, and OpenBao with an age-encrypted file as an offline recovery baseline, not as a substitute for a runtime vault. Criteria and downloads pending owner confirmation. No fixture run, network access, dependency install or matrix change. Preserve the pending P0-04 changes and unrelated Pi configuration. Rollback: remove this entry only. Next safe step: confirm proposed fixture criteria and permission to stage pinned dependencies before testing.
+
+On the owner's instruction to keep building, prepared `experiments/p0-05/cases.json` as test data for the existing scoped denial and fresh-grant rules (R12-B.02, R18-A.04, R31-A.02), without introducing product policy. A Python JSON and outcome-count check verified seven unique cases (one allow, five deny, one blocked); `python tools/check.py` and `git diff --check` passed. No engine, gateway integration or vault scenario ran, and no matrix clause changed. Rollback: remove the fixture and this paragraph. Next: stage pinned Cedar, OPA, OpenBao and age once download authority is clear, then run parity and recovery checks.
+
+## P0-05 — Tools staged, policy parity and offline recovery
+
+Owner explicitly authorised downloading necessary tools. On `master` at `ceb8529`, staged native Windows tools in `%LOCALAPPDATA%\Aarvak-P0-05`. Verified GitHub release SHA-256 digests for OPA 1.23.3 (`1e437b6baad831479e3a87a269095cfd2886c1e0c2fe50b017137e25beee650e`), OpenBao 2.7.3 (`969e4872b21eeee7c9b4cd312e77027e624528ca7bc9dc2361311b97e34e6e90`) and age 1.4.0 (`127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f`). A timed-out partial Bao archive failed digest comparison, was not executed and was replaced with a verified copy. Extracted Cedar v4.16.0 at commit `0fec026978317f36d5f996bbfac0cc80defe5f0b` (locally measured archive SHA-256 `01d52b5a81e754083c23461f9bb150ad78669fcb88f3c7c8cca32eec9c6eb82e`); Windows tar could not create a root licence symlink but the actual target and lockfile extracted. `cargo build --locked -p cedar-policy-cli --bin cedar` passed. No service, PATH change, external account or real data.
+
+R12-B.02, R17-B.03, R18-A.04, R31-A.02 preparation. Added the synthetic Cedar/Rego policies and `run.py`. Corrected the Cedar request serialization and decision casing after initial failed probes. Two runs of `python experiments/p0-05/run.py` matched both engines against all expectations, including allow at planning followed by denial at dispatch after revocation, and a simulated missing executable. Observed CLI times roughly Cedar 12–16 ms, OPA 22–29 ms, including process startup; debug Cedar and release OPA are not comparable benchmarks. No gateway integration or memory measurement yet. `python experiments/p0-05/age_probe.py` passed offline rotation and isolated recovery, rejecting old and missing keys without plaintext on failure or in diagnostic output. Temporary key/data directories removed. Bao version verified only; persistent vault rotation, recovery, and footprint pending. No adoption or matrix change.
+
+Rollback: remove only the P0-05 additions and staged tool directory if unused; Cargo's ordinary download cache is shared, so don't delete it wholesale. Next safe step: exercise OpenBao in a disposable loopback instance, then compare the evidence without treating the age baseline as a runtime vault.
+
+## P0-05 — OpenBao recovery and next prerequisite
+
+On `master` at `ceb8529`, added `experiments/p0-05/bao_probe.py` and [P0-05 evidence](p0-05.md), covering synthetic behavior under R17-B.03 alongside the prior policy cases. The file storage backend was unavailable in the staged binary; switched to single-node Raft. Matched API error status for the wrong key and waited for leadership after unseal. Two final `python experiments/p0-05/bao_probe.py` runs passed: rotation, sealed copy recovery, wrong/missing authority denial, no fixture secret in logs, and cleanup. Reran `age_probe.py` and `run.py`; both passed. `tasklist.exe` showed no remaining Bao process. Memory footprint, production controls and runtime token rotation not tested; no matrix update. Rollback: remove this probe, evidence and corresponding tracking update. Reuse the staged tools only for authorised disposable tests.
+
+P0-06/P0-07 discovery: `where.exe docker podman wsl` found only the WSL launcher; `wsl.exe --status` reports WSL is not installed. No installation attempted and no features changed. For P0-06, confirm a disposable Linux runtime route (WSL2/container runtime or an owner-provided isolated Linux host); download authority alone does not cover changing Windows features or enabling virtualization. Independent native experiments remain possible.
+
+## P0-06 — Windows runtime tools staged; elevation required
+
+On `master` at `ceb8529`, owner requested download and setup of missing tools. Staged Microsoft WSL 3.0.5 x64 MSI in `%LOCALAPPDATA%\Aarvak-P0-06` and Podman 6.2.1 Windows x64 remote client in its `podman` subdirectory. GitHub release SHA-256 checks passed (WSL `2313efc5873e3f8552f42e77f950fabd913c0289078fa89d2100f3421a525eaa`; Podman `a42468966997bade4e161b8a5aac96f757f4f88e5d5aa8a4ccaa4e3c089bd55d`). `Get-AuthenticodeSignature` reported a valid Microsoft signature on the WSL MSI. The extracted `podman.exe --version` returned 6.2.1; this does not prove a working container engine.
+
+Current process is not elevated, and `wsl.exe --status` still reports not installed. Host reports Windows 11 Pro build 26300 and `HypervisorPresent=True`; firmware/SLAT fields read false, so WSL2 guest start remains unverified and no BIOS conclusion follows. No installer was executed, Windows features changed, containers or distributions started, or account used. P0-06 Activepieces CE capability and P0-07 WSL2 measurement remain blocked pending a working Linux runtime. Next: owner runs the WSL install in elevated PowerShell and handles any restart, then verify a WSL2 guest before staging the scoped CE test. Rollback here: remove only the staged P0-06 directory and this entry; no host feature rollback needed for these staging actions.
+
+## 2026-12-18 — P0-01 through P0-05 checkpoint review
+
+On `master` at `ceb8529`, reviewed the Phase 0 exit conditions, SRS and recorded evidence for P0-01–05 (R03.9-A.02/B.02, R05-A/B, R09-B.01, R10-B.03, R12-B.02, R17-B.01–03, R18-A.04, R21-B.01 and R29/R31 preparation). Reran `python tools/check.py`, `git diff --check`, the P0-02 mock and `pi/test_gate.py -v`, and `python experiments/p0-03/run.py`, `python experiments/p0-04/run.py`, `python experiments/p0-05/run.py`, `python experiments/p0-05/age_probe.py` and `python experiments/p0-05/bao_probe.py`. All passed. P0-04 reproduced the seed digest and closed both cluster ports; OpenBao closed both listeners. P0-05 had slower first CLI calls on this recheck (Cedar 695 ms, OPA 194 ms); CLI startup timings do not support a runtime performance choice.
+
+P0-01 host inventory and the P0-02 Pi/Ollama inference run were reviewed from existing evidence, not repeated. No integrated security, production-readiness or product matrix claim. No tools installed or files staged. Next: review and checkpoint the untracked P0-04/P0-05 work separately from the pre-existing `experiments/p0-02/pi/models.json` provider config; P0-06 still needs an approved, working isolated Linux runtime. Rollback: remove only this review entry.
+
+## 2026-12-18 — P0-06 runtime status recheck
+
+On `master` at `ceb8529`, read-only host check for R29-A.02 and R31-B.01–02. `wsl.exe --version` now reports WSL 3.0.5.0 and kernel 6.18.58.1-1; `wsl.exe --status` reports default version 2, but `wsl.exe --list --verbose` reports no installed distributions. This supersedes the earlier WSL-not-installed observation, not the runtime blocker. `where.exe docker podman` found neither client on PATH; the staged Podman executable returned 6.2.1 and `machine list` returned no entries. No guest, container or Activepieces flow was run; no matrix or host changes. Next: confirm the disposable Linux route, then boot a WSL2 guest and smoke-test the container engine. Rollback: remove this entry and revert its summary change.
+
+## 2026-12-18 — P0-06/P0-07 WSL and container runtime verification
+
+On `master` at `ceb8529`, checked R29-A.02 and R31-B.01–02 prerequisites on Windows. `wsl.exe --version`, `--status` and `--list --verbose` confirmed WSL 3.0.5.0, kernel 6.18.58.1-1, default version 2 and no registered distributions. The WSL1 warning does not establish a WSL2 failure; guest boot was not tested. PowerShell `Get-Command`, standard install path searches, uninstall registry queries, and Docker Desktop service/process checks found no Docker client or Desktop installation in the locations checked. The staged Podman 6.2.1 client under `%LOCALAPPDATA%\Aarvak-P0-06\podman` responded to `--version`; `machine list` was empty. No engine, container, or Activepieces flow was run. P0-06 and the WSL2 portion of P0-07 remain blocked; no matrix change.
+
+Podman is an alternative, not a requirement if Docker and Compose suffice for the disposable Activepieces CE test. No runtime choice was made and no host changes were made. Next safe step: confirm one runtime route, verify Linux guest boot and a container smoke test, then test Activepieces CE separately. Rollback: remove only this entry and revert its summary edit.

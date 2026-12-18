@@ -317,6 +317,10 @@ Proposed check **AT-R16-B** — Return a large paginated payload and an expired 
 - **R17-A.02** Support password plus TOTP, optional passkeys, step-up checks, session and device management, local authenticated recovery and channel-specific rules.
 - **R17-A.03** Resolve the separate passkey-first wording before fixing the login flow.
 
+Owner resolution on 2026-12-18 supersedes passkey-first wording. Present password plus TOTP first. After enrolment, offer the passkey as an alternative. See the [decision history](../tracking/progress.md).
+
+First enrolment uses a local setup command under the designated local Windows account. Close initial registration after the owner creates an AARVAK password and confirms TOTP. Neither email nor a Microsoft account is required.
+
 Proposed check **AT-R17-A** — Revoke a device mid-session. Deny the next request and recover locally with external services disabled.
 
 ### R17-B · WP-R17-B
