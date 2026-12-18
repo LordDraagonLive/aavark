@@ -1,5 +1,21 @@
 # Session handoff
 
+## 2026-12-18 | Phase 3 first connector checkpoint
+
+R12-B.02, R16-A.01 and .04, R16-B.01 and .03, R25-A.04, R25-B.02 to .04. Added [read-only Rust probe](../experiments/p3-connectors/src/lib.rs), [synthetic checks](../experiments/p3-connectors/src/tests.rs), Cargo.toml and Cargo.lock. Run cargo test --locked --offline --manifest-path experiments/p3-connectors/Cargo.toml with dependencies cached. Seven tests passed. cargo fmt --check, python tools/check.py and git diff --check passed.
+
+The in-memory document and ledger feeds had one match, one quantity difference, one document-only line, one ledger-only line and one exact duplicate. Different units and warehouses stayed separate. A disconnect retained only the last complete snapshot marked stale. Recovery refreshed it. Conflicting duplicates, missing cursor, cursor loop, mixed snapshot, oversized payload and malformed identifier were denied. Foreign scopes were denied before dispatch. Revocation at each fetch denied publication and cache reads. A new grant generation did not inherit the cache.
+
+This is an offline simulation. The fixture assumes a stable snapshot, explicit terminal cursor and a single quantity per document line, item, warehouse and unit. Limits of 32 pages per feed, 128 rows and 64 KiB per page are fixture bounds. No live API, external account, real schema validation, POS continuity test, payment calculations or unit conversion. No installed app change or matrix promotion. Rollback removes experiments/p3-connectors and this checkpoint. Next confirm the ERPNext version, non-production target and permitted read scope before any real ERPNext work. Other Phase 3 connectors remain outstanding.
+
+
+## 2026-12-18 | Phase 3 entry review
+
+Owner requested continuing after the Phase 2 demonstration. python -B desktop/phase2.py passed on the latest tree in 15.92 seconds with native Pi inference, synthetic PostgreSQL and cleanup. node desktop/archive.test.mjs and python tools/check.py passed. Roadmap demonstrations covered. Manual memory use, deletion policy, engine comparison and independent recovery remain open. Start isolated R16 connector registration and permission boundaries using the previously approved synthetic read scope only. No real access.
+
+Owner subsequently approved the disposable read-only ERPNext simulation for matches, mismatches, duplicate pages, stale data after disconnect, wrong Galaxy and revocation checks. No actual ERP account, reporting rules or write access.
+
+
 ## 2026-12-18 | Galaxy Memory Manager and selective ChatGPT import
 
 R04-B.01, R09-B.02, R10-A.02 to 05, R10-B.02, R17-B.01 to 03. Added desktop/Library.svelte, Import.svelte, archive.mjs, src/library.rs, encrypted PostgreSQL revisions and scoped Tauri commands. Updated desktop builds, locks, chat guidance, tests and [usage and rollback notes](../desktop/README.md). The desktop stores manually saved notes and imported messages separately. Use in chat fills a draft. Automatic model retrieval and deletion semantics await owner direction. No primary engine selection or matrix promotion.
