@@ -1,4 +1,5 @@
 mod inference;
+mod library;
 mod storage;
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
@@ -22,7 +23,7 @@ async fn run() -> Result<()> {
             let mut buf = Zeroizing::new(Vec::new());
             if input
                 .by_ref()
-                .take(65536)
+                .take(1_048_576)
                 .read_until(b'\n', &mut buf)
                 .is_err()
                 || buf.last() != Some(&b'\n')
@@ -65,6 +66,15 @@ async fn run() -> Result<()> {
             epoch += 1;
         } else if g.is_empty() || g != galaxy || c["epoch"] != epoch {
             emit(json!({"op":"denied"}))?;
+            continue;
+        } else if op == "library" {
+            let result = match db.library(g, &c).await {
+                Ok(value) => value,
+                Err(_) => json!({"error":"Could not complete the request. Refresh and try again."}),
+            };
+            emit(
+                json!({"op":"library","galaxy":g,"epoch":epoch,"request":c["request"],"result":result}),
+            )?;
             continue;
         } else if op == "older" {
             before = c["before"].as_i64().ok_or("page")?;

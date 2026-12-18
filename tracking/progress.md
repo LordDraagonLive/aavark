@@ -1,5 +1,19 @@
 # Session handoff
 
+## 2026-12-18 | Galaxy Memory Manager and selective ChatGPT import
+
+R04-B.01, R09-B.02, R10-A.02 to 05, R10-B.02, R17-B.01 to 03. Added desktop/Library.svelte, Import.svelte, archive.mjs, src/library.rs, encrypted PostgreSQL revisions and scoped Tauri commands. Updated desktop builds, locks, chat guidance, tests and [usage and rollback notes](../desktop/README.md). The desktop stores manually saved notes and imported messages separately. Use in chat fills a draft. Automatic model retrieval and deletion semantics await owner direction. No primary engine selection or matrix promotion.
+
+- python -B desktop/test.py passed on disposable Windows PostgreSQL after removing an unnecessary update lock. Checked stale edits, versions, search, encrypted storage marker, invalid batch rollback, duplicates, foreign scope and source denial, promotion, revocation of stale views and restart.
+- node desktop/archive.test.mjs checked synthetic JSON, compressed split-name ZIP, alternate branch exclusion, hidden and tool filtering, cycles and invalid inputs. node desktop/build.mjs --test passed the connected desktop checks with generated credentials, JSON and ZIP, unchecked defaults, one-of-two selection, inert markup, duplicate skip, source opening, Galaxy switching and sign-out. Final hidden flow took 23.38 seconds. No actual archive, enrolled account or real conversations used.
+- Limitations include manual recall, append-only history, exact substring search and bounded text-only previews. No guarantee for other export formats. The schema installs on next sign-in. Roll back by rebuilding e9c7af3 without deleting the library table. Next confirm retrieval and deletion behavior before adding either.
+
+
+## 2026-12-18 | Desktop memory and selective import authorization
+
+Owner requested implementation of Galaxy-specific Memory Manager followed by selective ChatGPT archive import. This supersedes the previous fixture-only boundary for those desktop features. No automatic processing of an actual archive or use of real conversations during testing.
+
+
 ## 2026-12-18 | Phase 2 disposable demonstration
 
 R09-B.01 to 02, R10-A.04 to 05, R10-B.02 to 04 and R22-B.01 to 02. Added desktop/phase2.py and test-only desktop/src/phase2.rs via desktop/src/main.rs. Run python -B desktop/phase2.py after the desktop build. The native Windows check passed with temporary PostgreSQL and the pinned local Pi adapter. Two runs took 14.65 and 15.28 seconds inside the test runner. Temporary cluster cleanup passed.

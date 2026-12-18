@@ -206,13 +206,13 @@ fn chat(state: State<'_, Desktop>, frame: Value) -> Response<()> {
     let link = guard.as_mut().ok_or(())?;
     if !matches!(
         frame["op"].as_str(),
-        Some("select" | "send" | "older" | "cancel")
+        Some("select" | "send" | "older" | "cancel" | "library")
     ) || !link.valid()
     {
         return Err(());
     }
     let line = frame.to_string();
-    if line.len() > 32000 {
+    if line.len() > 1_000_000 || (frame["op"] != "library" && line.len() > 32000) {
         return Err(());
     }
     writeln!(link.child.stdin.as_mut().ok_or(())?, "{line}").map_err(|_| ())
@@ -289,7 +289,7 @@ fn launch(root: PathBuf) -> Result<()> {
         let builder = builder.visible(false).initialization_script(format!(
             "window.fixture={:?};{}",
             tests::PASSWORD.get().unwrap(),
-            tests::DRIVER
+            tests::driver()
         ));
         builder.build()?;
         Ok(())

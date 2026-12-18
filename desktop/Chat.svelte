@@ -1,5 +1,20 @@
 <script>
   import {onMount,tick} from 'svelte'
+  import Library from './Library.svelte'
+  let managing=false, pending=null, counter=0
+  function request(args){
+    if(pending || busy)return Promise.reject(Error('Please wait until the current operation finishes.'))
+    const request=++counter
+    return new Promise((resolve,reject)=>{
+      pending={request,resolve,reject}
+      invoke('chat',{frame:{...args,op:'library',galaxy,epoch,request}}).catch(()=>{
+        if(pending?.request===request){
+          pending=null
+          reject(Error('Request failed. Check your session and the selection size.'))
+        }
+      })
+    })
+  }
   // Only two inline styles. Keep HTML and links inert, including during streaming.
   function parts(text) {
     return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g)
@@ -13,7 +28,14 @@
   function post(op,extra={}) {
     invoke('chat',{frame:{op,galaxy,epoch,...extra}}).catch(()=>receive({op:'error'}))
   }
+  function useMemory(text){
+    if(draft.trim())return
+    draft=text
+    managing=false
+    tick().then(()=>{composer.focus();scroll.scrollTop=scroll.scrollHeight})
+  }
   function select(next) {
+    managing=false
     galaxy=next
     busy=true
     draft=''
@@ -22,6 +44,19 @@
     post('select')
   }
   async function receive(m) {
+    if(m.op==='library'){
+      if(pending && m.request===pending.request && m.galaxy===galaxy && m.epoch===epoch){
+        const task=pending
+        pending=null
+        if(m.result.error)task.reject(Error(m.result.error))
+        else task.resolve(m.result)
+      }
+      return
+    }
+    if(pending && ['error','locked','denied','busy'].includes(m.op)){
+      pending.reject(Error('Session changed. Reopen the Memory Manager.'))
+      pending=null
+    }
     if(m.op==='locked'){lock();return}
     if(m.op==='error') {
       error='Could not open local chat. Close other AARVAK windows and restart the app.'
@@ -70,11 +105,17 @@
   <strong>A A R V A K</strong>
   <small>GALAXIES</small>
   {#each Object.entries(names) as [key,name]}
-    <button disabled={busy} aria-pressed={galaxy===key} onclick={()=>select(key)}>{name}</button>
+    <button disabled={busy||!!pending} aria-pressed={galaxy===key} onclick={()=>select(key)}>{name}</button>
   {/each}
+  <small>WORKSPACE</small>
+  <button disabled={busy||!!pending} aria-pressed={!managing} onclick={()=>{managing=false;tick().then(()=>{scroll.scrollTop=scroll.scrollHeight;composer.focus()})}}>Chat</button>
+  <button disabled={busy||!!pending} aria-pressed={managing} onclick={()=>managing=true}>Memory Manager</button>
   <div class="local">&#9679; &nbsp; Local only</div>
   <button onclick={logout}>Sign out</button>
 </aside>
+{#if managing}
+  <Library {request} {useMemory} hasDraft={!!draft.trim()} name={names[galaxy]} />
+{:else}
 <main>
   <header><b>{names[galaxy]}</b><span>Bernard &nbsp; / &nbsp; Qwen 3.5 &middot; 9B</span></header>
   <section bind:this={scroll}>
@@ -108,6 +149,7 @@
         <button disabled={busy||!draft.trim()} onclick={send}>Send</button>
       {/if}
     </div>
-    <span>Enter to send &middot; Shift + Enter for a new line &middot; Local chat only &middot; No archive import or permanent memory</span>
+    <span>Enter to send &middot; Shift + Enter for a new line &middot; Local chat &middot; Manage saved information in Memory Manager</span>
   </footer>
 </main>
+{/if}

@@ -21,6 +21,7 @@ await build({absWorkingDir:process.cwd(),
   bundle:true,minify:true,outfile:'target/ui/app.js',conditions:['browser','production'],
   define:{'process.env.NODE_ENV':'"production"'}
 })
+copyFileSync('node_modules/@zip.js/zip.js/LICENSE','target/ui/zip-license.txt')
 copyFileSync('chat.css','target/ui/chat.css')
 writeFileSync('target/ui/index.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AARVAK</title><link rel="stylesheet" href="chat.css"><script defer src="app.js"></script></head><body></body></html>')
 
@@ -41,9 +42,11 @@ writeFileSync('shell/icons/icon.ico',icon)
 function cargo(args,cwd='.'){
   execFileSync('cargo',[...args,'--locked'],{cwd,stdio:'inherit'})
 }
+if(process.argv.includes('--ui-only'))process.exit(0)
 cargo(['build'])
 cargo(['build'],'shell')
 if(process.argv.includes('--test')){
+  execFileSync(process.execPath,['archive.test.mjs','--desktop-fixture'],{stdio:'inherit'})
   cargo(['test'],'shell')
   execFileSync('cargo',['test','--locked','connected','--','--ignored','--nocapture'],{cwd:'shell',stdio:'inherit',timeout:260000})
 }

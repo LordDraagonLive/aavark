@@ -32,6 +32,31 @@ def read(op):
     return data
 
 
+def library(action,kind="memory",**fields):
+    send(dict(op="library",**scope,request=1,kind=kind,action=action,**fields))
+    return read("library")["result"]
+
+
+def memory_checks():
+    key=secrets.token_hex(16)
+    edit=dict(id=key,version=0,text=marker)
+    assert library("save",**edit)["version"]==1
+    assert library("save",**edit)["version"]==1
+    newer=dict(id=key,version=1,text="Updated "+marker)
+    assert library("save",**newer)["version"]==2
+    assert "error" in library("save",**dict(newer,text="stale"))
+    assert [v["text"] for v in library("versions",id=key)["items"]]==[newer["text"],marker]
+    assert len(library("list",query="updated")["items"])==1
+    item=dict(conversation="demo",message="first",title="Example",role="user",text=marker)
+    assert "error" in library("import","archive",items=[item,dict(item,role="tool")])
+    assert not library("list","archive")["items"]
+    assert library("import","archive",items=[item,item])==dict(added=1,duplicates=1)
+    source=library("list","archive")["items"][0]
+    assert library("save",id=secrets.token_hex(16),version=0,text="Selected",origin=source["id"])["saved"]
+    assert library("list",query="Selected")["items"][0]["origin"]==source["id"]
+    return key,source["id"]
+
+
 def stop():
     child.stdin.close()
     assert child.wait(timeout=30) == 0
@@ -61,6 +86,7 @@ def verify_policy():
 with tempfile.TemporaryDirectory(prefix="aarvak-chat-") as folder:
     try:
         assert start() == []
+        key,source=memory_checks()
         send(dict(turn, epoch=0))
         read("denied")
         send(turn)
@@ -86,11 +112,22 @@ with tempfile.TemporaryDirectory(prefix="aarvak-chat-") as folder:
             assert read("history")["rows"] == []
         send(turn)
         read("denied")
+        send(dict(op="library",action="list",kind="memory",**scope))
+        read("denied")
+        scope.update(galaxy="development",epoch=4)
+        assert not library("list")["items"]
+        assert not library("versions",id=key)["items"]
+        assert not library("list","archive")["items"]
+        assert "error" in library("save",id=secrets.token_hex(16),version=0,text="x",origin=source)
+        scope.update(galaxy="personal",epoch=1)
         stop()
         for path in Path(folder).rglob("*"):
             if path.is_file():
                 assert marker.encode() not in path.read_bytes()
         restored = start()
+        assert len(library("versions",id=key)["items"])==2
+        assert library("list","archive")["items"][0]["text"]==marker
+        print("PASS encrypted memories, history, search, stale edits, atomic import, duplicates, promotion, isolation and restart")
         assert len(restored)==2 and restored[0]["reply"]==reply and restored[1]["text"]==marker
         send(dict(cancel,id=secrets.token_hex(16)))
         read("pending")

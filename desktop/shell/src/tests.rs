@@ -129,6 +129,56 @@ window.addEventListener('DOMContentLoaded',async()=>{
    await pause()
    await wait('textarea:enabled')
    if(document.querySelector('.user'))throw Error()
+   const press=async label=>{
+     for(let i=0;i<100;i++){
+       const b=Array.from(document.querySelectorAll('button:enabled')).find(x=>x.innerText.trim().startsWith(label))
+       if(b){b.click();await pause();return}
+       await pause()
+     }
+     throw Error(label)
+   }
+   await press('Memory Manager')
+   await press('New memory')
+   type(await wait('.library textarea'),'Original fixture')
+   await press('Save memory')
+   await press('Edit')
+   type(await wait('.library textarea'),'Corrected fixture')
+   await press('Save memory')
+   await press('Versions')
+   await wait('.library .card')
+   if(document.querySelectorAll('.card').length!==2)throw Error()
+   for(const zipped of [false,true]){
+   await press('Import ChatGPT')
+   const f=await wait('input[type=file]')
+   const entry=(parent,txt)=>({parent,message:{author:{role:'user'},content:{content_type:'text',parts:[txt]}}})
+   const data=[{id:'example',title:'Sample',current_node:'two',mapping:{one:entry(null,'Do not import'),two:entry('one','<b>Selected</b>')}}]
+   const transfer=new DataTransfer()
+   transfer.items.add(zipped?
+     new File([Uint8Array.from(atob('ZIP_FIXTURE'),c=>c.charCodeAt(0))],'export.zip'):
+     new File([JSON.stringify(data)],'conversations.json'))
+   f.files=transfer.files
+   f.dispatchEvent(new Event('change',{bubbles:true}))
+   await press('Sample')
+   const boxes=document.querySelectorAll('input[type=checkbox]')
+   if(boxes.length!==2 || boxes[0].checked || boxes[1].checked)throw Error()
+   boxes[1].click()
+   await press('Review selection')
+   if(document.body.innerText.includes('Do not import'))throw Error()
+   await press('Import into')
+   await wait('.card .text')
+   if(document.querySelectorAll('.card').length!==1||document.querySelector('.card .text').textContent!=='<b>Selected</b>'||document.querySelector('.card b'))throw Error()
+   if(zipped && !document.querySelector('[role=status]').textContent.includes('Skipped 1'))throw Error()
+   }
+   await press('Make memory')
+   await press('Save memory')
+   await press('Open source')
+   await wait('.card .text')
+   await press('Personal')
+   await wait('textarea:enabled')
+   await press('Memory Manager')
+   await wait('.empty')
+   await press('ChatGPT archive')
+   await wait('.empty')
    document.querySelector('aside button:last-child').click()
    await wait('form input')
    for(let n=0;n<100;n++){
@@ -154,3 +204,11 @@ fn connected() -> Result<()> {
     ensure(PASSED.load(Ordering::SeqCst) && account()?.unwrap().session().is_none())
 }
 pub static PASSWORD: OnceLock<String> = OnceLock::new();
+
+pub fn driver() -> String {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let fixture =
+        fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/synthetic.zip")).unwrap();
+    assert!(fixture.len() < 4096);
+    DRIVER.replace("ZIP_FIXTURE", &STANDARD.encode(fixture))
+}

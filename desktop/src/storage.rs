@@ -203,7 +203,7 @@ impl Database {
         Ok(db)
     }
     // Transaction-local settings never follow a pooled connection into another request.
-    async fn scoped(&self, g: &str) -> Result<sqlx::Transaction<'_, sqlx::Postgres>> {
+    pub(crate) async fn scoped(&self, g: &str) -> Result<sqlx::Transaction<'_, sqlx::Postgres>> {
         if !crate::GALAXIES.contains(&g) {
             return Err("scope".into());
         }
@@ -220,7 +220,7 @@ impl Database {
     fn aad(&self, g: &str, id: &str, role: &str) -> String {
         format!("v1/{}/{g}/{id}/{role}", self.owner)
     }
-    fn seal(&self, g: &str, id: &str, role: &str, text: &str) -> Result<Vec<u8>> {
+    pub(crate) fn seal(&self, g: &str, id: &str, role: &str, text: &str) -> Result<Vec<u8>> {
         let nonce = ChaCha20Poly1305::generate_nonce(&mut OsRng);
         let mut bytes = nonce.to_vec();
         bytes.extend(
@@ -236,7 +236,7 @@ impl Database {
         );
         Ok(bytes)
     }
-    fn open(&self, g: &str, id: &str, role: &str, bytes: &[u8]) -> Result<String> {
+    pub(crate) fn open(&self, g: &str, id: &str, role: &str, bytes: &[u8]) -> Result<String> {
         if bytes.len() < 28 || bytes.len() > 131100 {
             return Err("invalid length".into());
         }
