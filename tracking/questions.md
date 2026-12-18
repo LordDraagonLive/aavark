@@ -8,7 +8,8 @@ No question below prevents P0-01.
 | Before external routing | Owner | Name and define all four classification levels and provider clearance. Until then use synthetic examples. |
 | Before paid or live use | Owner | Set actual global and Galaxy budgets, approval thresholds, accounts and standing grants. |
 | Before automated workflow activation | Engineer then owner if gaps | Prove free CE capabilities. Return unsupported requirements for decision. |
-| Before business integration | Owner and engineer | Confirm ERPNext version, reporting definitions, units, payment workflows and read scopes. Verify personal GitHub repository allowlist. |
+| Deferred until owner resumes ERPNext | Owner and engineer | Confirm version, reporting definitions, units, payment workflows and read scopes. |
+| Before GitHub connector access | Owner | Verify repository allowlist and granted operations. |
 | Before recovery claims | Engineer | Verify target availability, independent key recovery and measured off-site coverage. |
 | Before voice activation | Engineer and owner | Confirm saved profile ID, rights and installed VoiceStudio capabilities without copying voice data into Git. |
 

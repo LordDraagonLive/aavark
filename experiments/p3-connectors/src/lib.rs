@@ -264,5 +264,7 @@ impl Probe {
     }
 }
 
+pub mod dispatch;
+pub mod source;
 #[cfg(test)]
 mod tests;

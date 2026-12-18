@@ -1,5 +1,21 @@
 # Session handoff
 
+## 2026-12-18 | Phase 3 offline source and Inbox checkpoint
+
+R12-B.02, R15-A.02, R16-A.01, R16-B.03, R19-A.01 to 03, R23-A.02 and R24-B.03. Added [offline contract](../contracts/phase-3.md), [source grants](../experiments/p3-connectors/src/source.rs) and [Dispatch fixture](../experiments/p3-connectors/src/dispatch.rs) to the Rust probe. Split the deferred ERPNext question from GitHub connector authorization in questions.md.
+
+Ran cargo test --locked --offline --manifest-path experiments/p3-connectors/Cargo.toml. All 12 tests passed including five new tests. Replaced grants blocked old reads. A reschedule produced one current source-linked item despite replay. Conflicting revisions were rejected. Only one approved repository reached the synthetic reader. Revocation blocked cached reads and notice collection. A simulated quiet period held two ordinary notices for one later batch. The exact approved exception was recorded once despite replay. No delivery was sent. cargo fmt --check, python tools/check.py and git diff --check passed.
+
+The fixture trusts host-provided grant and exception decisions. State and deduplication are in memory only. No live services, credentials, schedules, UI changes, external task writes or product matrix promotion. Rollback reverts this checkpoint's probe modules and contract while retaining the ERPNext deferral. Next safe step is an isolated Activepieces CE duplicate-trigger and restart rehearsal after agreement on the check. Live ERPNext remains deferred.
+
+
+## 2026-12-18 | Phase 3 sequencing amendment
+
+Massa deferred ERPNext environment setup. This supersedes the previous next step for R25. Keep the synthetic stock probe as evidence. Resume hosting, version and scope questions only when ERPNext is reopened. Continue independent Phase 3 connector work. No live access authorized.
+
+Owner approved all three [offline checks](../contracts/phase-3.md) for synthetic Notion task updates, exact Git repository scope and deduplicated Dispatch notices during simulated quiet hours. No real schedules, accounts or messages.
+
+
 ## 2026-12-18 | Phase 3 first connector checkpoint
 
 R12-B.02, R16-A.01 and .04, R16-B.01 and .03, R25-A.04, R25-B.02 to .04. Added [read-only Rust probe](../experiments/p3-connectors/src/lib.rs), [synthetic checks](../experiments/p3-connectors/src/tests.rs), Cargo.toml and Cargo.lock. Run cargo test --locked --offline --manifest-path experiments/p3-connectors/Cargo.toml with dependencies cached. Seven tests passed. cargo fmt --check, python tools/check.py and git diff --check passed.
