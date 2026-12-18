@@ -1,5 +1,11 @@
 # Session handoff
 
+## 2026-12-18 — Reviewed local checkpoints
+
+R17-A.01–03 and R31-B.02–03. Owner reports Windows password and PIN configured. No credential inspection or real enrolment. On master, commits a50f7c8 and 48f25c1 checkpoint the Phase 0 evidence and Phase 1 scoped read. Excluded the pre-staged experiments/p0-02/pi/models.json from both commits. It failed strict JSON parsing and contains provider configuration. Preserve it locally. GitHub metadata reported public visibility for origin. Hold publication pending clarification of the private-repository requirement.
+
+Repeated npm.cmd test --prefix experiments/p0-08 and python -B on experiments/p1-read/run.py and experiments/p0-05/{run,age_probe,bao_probe}.py. All passed. python tools/check.py, git diff --check origin/master..HEAD and the provider path history check passed. No live grants exercised. Rollback by reverting the checkpoint commits newest first in a clean worktree after preserving unrelated staging. Next verify the synthetic enrolment boundary.
+
 ## 2026-12-18 — R17-A.01–03 first enrolment decision
 
 Owner chose Option A, superseding the initial enrolment hold. Use a local setup command under the designated local Windows account. Create the AARVAK password, confirm TOTP and close first registration. No Microsoft account or email required. Updated tracking/questions.md and docs/SRS.md. No identity data collected, setup implemented or account enrolled. Next test the designated account boundary, interrupted enrolment and duplicate setup in isolation. Rollback removes only this documentation change if superseded. Checks: python tools/check.py and git diff --check.
