@@ -317,9 +317,11 @@ Proposed check **AT-R16-B** — Return a large paginated payload and an expired 
 - **R17-A.02** Support password plus TOTP, optional passkeys, step-up checks, session and device management, local authenticated recovery and channel-specific rules.
 - **R17-A.03** Resolve the separate passkey-first wording before fixing the login flow.
 
-Owner resolution on 2026-12-18 supersedes passkey-first wording. Present password plus TOTP first. After enrolment, offer the passkey as an alternative. See the [decision history](../tracking/progress.md).
+**Current local prototype amendment, 2026-12-18.** The owner superseded the earlier TOTP and passkey ordering above for this build. Use an AARVAK username and password only. Defer further factors. The original clauses remain for traceability. See [decision history](../tracking/progress.md).
 
-First enrolment uses a local setup command under the designated local Windows account. Close initial registration after the owner creates an AARVAK password and confirms TOTP. Neither email nor a Microsoft account is required.
+First enrolment uses a local setup command and a one-time Windows UAC approval by the same Windows account. Reject a different administrator. Close initial registration on successful creation. Ordinary login runs without elevation. Neither email nor a Microsoft account is required.
+
+Local Bastion usernames are case-insensitive. Passwords remain case-sensitive. Keep the same owner signed in on this Windows profile across application closure and Windows restarts until explicit sign-out. Require sign-in if the protected session is missing, invalid or no longer bound to the owner.
 
 Proposed check **AT-R17-A** — Revoke a device mid-session. Deny the next request and recover locally with external services disabled.
 

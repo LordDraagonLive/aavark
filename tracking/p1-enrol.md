@@ -1,5 +1,15 @@
 # Phase 1 · Disposable owner enrolment
 
+## Windows token probe · 2026-12-18
+
+With explicit owner permission, ran `python -B experiments/p1-enrol/identity.py` twice under the current Windows profile. The [launcher](../experiments/p1-enrol/identity.py) used the installed .NET Framework compiler 14.8.10001.0. The standalone [C# probe](../experiments/p1-enrol/IdentityProbe.cs) uses WindowsIdentity and current-user DPAPI without adding dependencies to the Rust experiment. It writes a protected binary SID to a newly created, exclusively held, delete-on-close file. The parent rereads that record and pipes ciphertext to a fresh verifier process. No name or SID in console output or project files.
+
+Both runs matched the current Windows token. A protected different SID, different installation context, bit flip and empty record were denied. File and executable cleanup passed. The mismatch was simulated. No second Windows account signed in. The synthetic PostgreSQL regression below also passed again.
+
+**Boundary:** the same Windows user could mint a second accepted blob. The probe did not overwrite the locked file. DPAPI alone cannot establish who created the trusted designation or whether the owner is present. Treat a missing or replaced designation as a setup failure. Next test a separate writer for an installation-scoped designation, with setup limited to reading it. Confirm how that writer is authorised before implementing it. The probe has no authority to enrol users, unlock sessions or recover access.
+
+## Synthetic database checks
+
 2026-12-18 · R17-A.01–03 and R17-B.03 exploration. The local command starts a synthetic test only. It cannot register a real owner. Do not provide passwords, PINs, TOTP codes or account information.
 
 From the repository root on the Windows test host with the [P0-04 tools](p0-04.md) available, run

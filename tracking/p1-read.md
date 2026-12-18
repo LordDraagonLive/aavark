@@ -9,7 +9,7 @@ Run `cargo build --locked --manifest-path experiments/p1-read/Cargo.toml` to pop
 | Same item and retry key across two Galaxies | Verified 7 for shop and 91 for personal. Unknown session, foreign scope and unregistered action denied. |
 | Concurrent submit and dispatch | Same task and receipt. Changed action, target and field conflicted under the original key. |
 | Independent readback | Missing item, absent ledger row and contradictory ledger row all stayed unverified. |
-| Cancellation | Cancellation before dispatch prevented the read. Late cancellation returned the terminal receipt. Concurrent cancellation won the observed race and both callers agreed. |
+| Cancellation | Cancellation before dispatch prevented the read. Late cancellation returned the terminal receipt. Concurrent cancellation won the original race. Dispatch won the 2026-12-18 chat regression run with verified quantity 7. Both callers agreed in both runs. |
 | Restart | Existing receipt and ordered queued/verified history survived. Pending authorised work dispatched once. Revoked sessions could neither fetch past results nor dispatch pending work. Cross-session and cross-Galaxy replay failed. |
 | Final counts | Shop s1 had 7 tasks and 14 events, shop s3 had 1 queued task and 1 event, personal s2 had 1 task and 2 events. Scratch data and listener removed. |
 

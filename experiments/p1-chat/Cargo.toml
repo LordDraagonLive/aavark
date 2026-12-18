@@ -1,0 +1,11 @@
+[package]
+name = "p1-chat"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "=0.8.6", default-features = false, features = ["runtime-tokio", "postgres"] }
+tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "net", "process", "io-util", "time"] }

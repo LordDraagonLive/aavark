@@ -1,5 +1,78 @@
 # Session handoff
 
+## 2026-12-18 | Phase 1 local prototype checkpoint
+
+R03.9-A.01?02, R04-A.01?02, R05-A.01?02, R09-A.02, R17-A.01?03. Connected windows/bastion to desktop/ Rust, SQLx, Svelte and restricted Pi. See [launch and storage notes](../windows/bastion/README.md). Updated README and ignored build outputs. Real local text inference only. The [separate synthetic harness](p1-chat.md) demonstrates task budgets, approvals, receipts, verification and recovery. These controls are not connected to live actions. No matrix promotion or production acceptance.
+
+- Ran cargo build --locked --offline in desktop and node build.mjs. python -B desktop/test.py passed native Windows Ollama streaming, duplicate suppression, three other empty scopes, stale refusal, cancellation, restart and interruption. A synthetic marker was absent from database files after shutdown and decrypted on restart. This is a spot check, not an encryption audit.
+- python -B windows/bastion/build.py --connected passed the Bastion suite, protected key reuse, hidden Svelte keyboard send and local reply, logout, denied key access and cleanup. Used generated records only. No real owner login, WSL inference, external provider or model download. Early failures involved initdb input, stripped process settings, sandbox DPAPI and initial WebView navigation. Corrected and reran under Windows. Failed diagnostic attempts may leave temporary synthetic folders. Clippy unavailable in the installed toolchain.
+- python tools/check.py, cargo fmt --check and git diff --check passed. Rollback to login only by closing the app, omitting the optional chat root argument in Window.Main and rebuilding. Preserve enrolled records, protected keys and local database. Next safe work is Phase 2 acceptance review for correction, bilingual retrieval, deterministic totals, citations and version history.
+
+
+## 2026-12-18 — Local storage and test decision
+
+Owner approved on-demand PostgreSQL under the Windows profile, Windows account protection for encrypted message text and separate histories for the four R03.9-A.01 Galaxies. Approved disposable checks cover restart, isolation, logout, cancellation and inference with the local model. Use the connected path for local text only. No ERP, external actions or live financial workflows.
+
+## 2026-12-18 — Connected Phase 1 scope
+
+Owner approved connecting the existing Bastion login to persistent local chat and the installed native Ollama model before declaring the phase complete. This supersedes the earlier synthetic-only boundary for that integration. Tests still use disposable identities and generated messages. No external providers, remote actions, user chat inspection or changes to the registered owner.
+
+## 2026-12-18 — Phase 1 read regression
+
+R12-B.02 and R21-B.01. Repeated python -B experiments/p1-read/run.py. Passed both phases and cleanup. This time dispatch won the concurrent cancellation race. The [read report](p1-read.md) records both observed outcomes. No behavioural change. Rollback removes this entry and the report clarification only.
+
+## 2026-12-18 — Phase 1 synthetic demonstration
+
+[Scope, evidence and reproduction](p1-chat.md) cover R03.9-A/B, R04-A, R05-A/B, R06-A, R09-A, R12-B, R15-A, R17-A, R18-A, R20-A, R21-B, R28-B and R32-A.04. Added experiments/p1-chat, tracking/p1-chat.md and protocol notes in contracts/phase-1.md. Updated README.md. Rechecked the 38 standalone Windows Bastion probes with a temporary test binary. No real owner state was used.
+
+Ran npm.cmd ci --ignore-scripts --no-audit --no-fund --offline in the new experiment, cargo build --locked --offline, cargo fmt --check and repeated python -B experiments/p1-chat/run.py. Final integrated run passed the scripted Pi and browser checks, restored to a fresh cluster, confirmed worker exit and closed test listeners. No production grants, model downloads, voice activation or charges. python tools/check.py and git diff --check passed with Git line-ending warnings. No product matrix promotion. Sign-in remains separate from the synthetic chat grant. Rollback removes the new chat harness, report and matching documentation changes. Preserve the Bastion owner, previous fixtures and unrelated staged provider configuration. Review phase completion against backlog/roadmap.md before promotion.
+
+## 2026-12-18 — Phase 1 remaining synthetic checks approved
+
+Owner approved disposable checks for pinned scripted Pi streaming, reconnect, cancellation, racing synthetic reservations, stale approvals, receipts and isolated recovery. R05-A/B, R06-A, R12-B, R15-A, R18-A, R20-A, R21-B, R28-B and R32-A. No live accounts, inference spend, paid access or permanent business rules.
+
+## 2026-12-18 — Phase 1 chat test authority
+
+Owner approved the disposable local chat prototype and contract checks for two synthetic Galaxies, scoped switches, persistence and reconnect after restart, stale requests, foreign access and revocation. R03.9-A/B, R04-A, R09-A and R17-A. Real login and conversations remain separate.
+
+## 2026-12-18 — Phase delivery and Bastion follow-up
+
+The owner confirmed case-insensitive login works. R17-A.02 still needs a real Windows restart observation. The owner now requests a reviewed commit and push at the end of each completed phase. This supersedes the prior one-batch limit for completed phases. Check the remote and outgoing history, exclude private data, local provider configuration and unrelated changes, then verify the remote branch. A successful component test alone does not finish a phase.
+
+## 2026-12-18 — Local Bastion session update
+
+R17-A.02 and R17-B.03. Updated windows/bastion/{Owner,Session,Window,Tests}.cs, build.py and README.md, docs/SRS.md and tracking/questions.md. Version 2 uses an invariant uppercase username digest. Version 1 requires one exact-case login to cache protected spelling. Both check the existing password without case conversion. The encrypted local UI session is scoped to the Windows profile and owner record. Sign-out deletes it. No core or Galaxy authority, remote revocation or rollback protection against a restored user profile. [Launch and storage notes](../windows/bastion/README.md).
+
+python -B windows/bastion/build.py --test passed with synthetic accounts in isolated HKCU keys, including process relaunch, sign-out across windows, both username formats, wrong password case, tampering and owner replacement. Output target/bastion/Aarvak.exe SHA-256 1707C502F2A5DA1054668FDC894E59E0FD62DF135F0C5F6D2DE4D927B068B28A. No real login, owner modification, UAC or OS restart performed. python tools/check.py and git diff --check passed with line-ending warnings. No matrix promotion or publication. Next verify the owner's original-case login once and resume after a normal Windows restart. Rollback for an existing v1 owner requires signing out first, then restoring the preceding build. Do not downgrade a v2 owner to the v1 reader or delete the protected owner.
+
+## 2026-12-18 — R17-A.02 owner amendment
+
+Owner confirmed case-insensitive usernames and persistent local sign-in across app closure and Windows restart until explicit sign-out. This supersedes case-sensitive username matching and in-memory-only sign-in for Bastion. Passwords remain case-sensitive. The owner reported successful initial sign-in and reopening to the sign-in page on the previous build. No further sign-in or sensitive-action policies were approved.
+
+## 2026-12-18 — Local Bastion username and password prototype
+
+R17-A.01–03 and R17-B.01–03. Updated docs/SRS.md, tracking/questions.md and contracts/phase-1.md for the latest owner amendment. Added [Windows launch and rollback context](../windows/bastion/README.md), Window.cs, Owner.cs, Store.cs, Tests.cs, app.manifest and build.py. Used the installed .NET Framework compiler 14.8.10001.0 and WinForms for this Windows-only UI and UAC helper to reuse the token experiment. No new runtime dependencies. The QR and OTP packages evaluated before the amendment were removed from the build cache. The Rust core is unchanged.
+
+Ran python -B windows/bastion/build.py --test. After correcting compiler argument ordering and a WinForms name collision, the final run passed 24 checks including synthetic credentials, SID mismatch, damaged records, ACL inspection, interrupted publication, a competing write, replacement denial, cleanup, simulated UAC cancellation and form sign-in and sign-out. The host token reported limited split elevation. Machine owner key absent at preflight. No actual UAC, machine write, alternate Windows login or owner registration was performed. The disposable registry tests used HKCU. Real elevated ACL installation, recovery, throttling and core sessions remain unverified. No matrix change.
+
+Output target/bastion/Aarvak.exe SHA-256 4DC6E0D96C98B40179499C054CC785D0CD03FB5126D27BF3362D98873BE4E4C7. python tools/check.py and git diff --check passed with line ending warnings. Before registration, rollback removes the wizard source and its ignored build output and reverts these implementation notes while preserving owner decisions and earlier identity work. Removing the executable after registration does not undo the owner record. No reset is authorised. Next owner-operated check is first setup followed by ordinary relaunch. No push for this batch.
+
+## 2026-12-18 — Owner amendment to R17-A.01–03
+
+The owner now requires simple AARVAK username and password sign-in. This supersedes the earlier password plus TOTP first requirement and the requirement to confirm TOTP during registration for the current local prototype. Defer TOTP and passkeys. No proposed 15–128 character or five-attempt delay rule was adopted. Retain one-time UAC authorisation. Require the same Windows account for the elevated step and stop on mismatch. Historical fixtures remain evidence only. No automatic migration of existing accounts.
+
+## 2026-12-18 — R17-A.01–03 one-time setup approval
+
+The owner approved one-time administrator authorisation through Windows UAC for initial AARVAK setup. This resolves the preceding designation decision. Keep everyday login unelevated. The Windows password and PIN stay with Windows. No authority to collect them, enrol the owner on their behalf, publish this work or change machine settings during testing.
+
+## 2026-12-18 — Windows token comparison verified
+
+R17-A.01, R17-B.01–03. Added experiments/p1-enrol/IdentityProbe.cs and identity.py. [Evidence and limitations](p1-enrol.md) include the two successful python -B experiments/p1-enrol/identity.py runs and successful python -B experiments/p1-enrol/run.py regression. The current user can issue a matching replacement record. Independent designation authority remains unresolved. No owner registered, no Windows settings changed, no product matrix update. Next agree on how to provision the protected designation. Rollback removes only the two new probe files and corresponding tracking additions. Preserved staged Pi configuration. python tools/check.py and git diff --check passed.
+
+## 2026-12-18 — Temporary Windows identity check authorised
+
+For R17-A.01 and R17-B.03 the owner authorised a current local Windows account token comparison against a temporary protected record, mismatch and tamper rejection, and cleanup. Never print or commit account names or SIDs. This does not authorise real owner enrolment.
+
 ## 2026-12-18 — Isolated owner enrolment
 
 [R17-A.01–03 and R17-B.03 evidence](p1-enrol.md) covers experiments/p1-enrol and its Cargo.lock. Fixed an initial composite foreign key error in the disposable schema. Two final python -B experiments/p1-enrol/run.py runs passed with independent generated inputs, including forced process exit, database restart and simultaneous setup. cargo fmt --manifest-path experiments/p1-enrol/Cargo.toml --check passed. No real Windows identity or credentials used. No product matrix change. Next verify local Windows token binding and protected designation independently before considering real setup. Rollback by reverting the enrolment commit, preserving decision history and the shared Cargo cache. Publication scope is the reviewed master commits only. Exclude local provider files.

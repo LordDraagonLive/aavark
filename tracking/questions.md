@@ -12,6 +12,8 @@ No question below prevents P0-01.
 | Before recovery claims | Engineer | Verify target availability, independent key recovery and measured off-site coverage. |
 | Before voice activation | Engineer and owner | Confirm saved profile ID, rights and installed VoiceStudio capabilities without copying voice data into Git. |
 
-Resolved 2026-12-18 · R17-A.03. Password plus TOTP remains first after enrolment. An enrolled passkey is an alternative.
+Amended 2026-12-18 · R17-A.01–03. Use username and password only for the current local prototype. Defer TOTP and passkeys. Require one-time UAC approval by the same Windows account.
+
+Resolved 2026-12-18 · R17-A.02. Ignore username capitalization, preserve password case and retain the local login across restarts until explicit sign-out.
 
 Resolved 2026-12-18 · R17-A.01–03. First enrolment uses the designated local Windows account and a local setup command. No email or Microsoft account required.

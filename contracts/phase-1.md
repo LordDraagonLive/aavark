@@ -11,4 +11,18 @@ Extend the [draft API](README.md) with one synthetic scoped conversation and rea
 | Cancel and dispatch | Serialize the intent and cancellation race on the scoped task revision. Recheck expiry, grants and current approved arguments immediately before dispatch. | Cancellation winning before dispatch leaves no read. If dispatch already began, reconcile the actual outcome without claiming reversal. |
 | Record a receipt | Tie the attempt to the scoped task and independently compare readback with the synthetic ledger. | A missing or contradictory ledger cannot yield verified status. Retry and reconnect expose one ordered history. |
 
-Use two disposable Galaxies with the same item label. Inject duplicate delivery, a cancellation race, stale approval, revocation and restart. No inferred timeout, retention or recovery policy. The owner chose password plus TOTP first with enrolled passkeys as an alternative. The disposable scoped read subset is approved. Real authentication and ERP access are excluded.
+Use two disposable Galaxies with the same item label. Inject duplicate delivery, a cancellation race, stale approval, revocation and restart. No inferred timeout, retention or recovery policy. The disposable scoped read subset excludes real authentication and ERP access. The separate local Windows sign-in prototype uses username and password only, with same-account UAC approval for initial setup.
+
+## Local chat demonstration
+
+The [Phase 1 harness](../tracking/p1-chat.md) uses POST /chat on loopback with a test-only bearer grant scoped to one device. The operation names below describe the fixture protocol. They do not replace the proposed public API.
+
+| Operation | Binding and result |
+|---|---|
+| open, switch | Resolve the device grant and membership. A switch takes the previous revision and returns a new revision and scoped thread. |
+| send, page | Bind Galaxy, thread and revision. A request ID identifies an exact send retry. The page cursor is the last scoped message sequence. |
+| task | Bind the same scope plus task ID and argument. Plan captures the pinned model, action, grant generation and reservation amount. Approve and dispatch require the same digest. Cancel and events inspect current authority. |
+| Receipt | Return execution state, verification state, model and synthetic units. Stream events have version, scoped task ID, sequence and type. Cursor replay never dispatches an action. |
+| Backup | Record per-scope digests and row counts. Restore to an empty target, revoke old sessions and pause outstanding approvals before any worker starts. |
+
+For later voice support, a playback reference must bind to the authorised device, Galaxy, conversation, turn and task. Stopping playback cannot cancel the task. Text events remain usable when no audio engine is installed. This contract has no live voice implementation.

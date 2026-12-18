@@ -1,0 +1,95 @@
+<script>
+  import {onMount,tick} from 'svelte'
+  const names={personal:'Personal',helagen:'HelaGen',osusala:'Adhikari Osusala',development:'AARVAK Development'}
+  const bridge=window.chrome.webview
+  let galaxy='personal', epoch=0, rows=[], draft='', active='', partial='', busy=true
+  let scroll, composer, more=false, error='', stopped=false
+  function post(op,extra={}) { bridge.postMessage({op,galaxy,epoch,...extra}) }
+  function select(next) {
+    galaxy=next
+    busy=true
+    draft=''
+    rows=[]
+    more=false
+    post('select')
+  }
+  async function receive({data:m}) {
+    if(m.op==='error') {
+      error='Could not open local chat. Close other AARVAK windows and restart the app.'
+      active=''
+      busy=true
+      return
+    }
+    if(m.op==='denied') {error='Message rejected. Reopen chat to refresh your session.'; return}
+    if(m.op==='history' && m.galaxy===galaxy) {
+      const height=scroll.scrollHeight
+      epoch=m.epoch
+      more=m.rows.length===24
+      rows=m.older?[...m.rows,...rows]:m.rows
+      active=''
+      busy=false
+      partial=''
+      await tick()
+      if(m.older){ scroll.scrollTop=scroll.scrollHeight-height; return }
+      composer.focus()
+    } else if(m.op==='delta' && m.id===active) partial+=m.text
+    else return
+    await tick()
+    scroll.scrollTop=scroll.scrollHeight
+  }
+  function send(){
+    if(busy || !draft.trim())return
+    if(new TextEncoder().encode(draft).length>4096){error='Shorten your message to 4,096 UTF-8 bytes.';return}
+    error=''
+    stopped=false
+    busy=true
+    active=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+    rows=[...rows,{id:active,text:draft,state:'pending'}]
+    post('send',{id:active,text:draft})
+    draft=''
+    tick().then(()=>scroll.scrollTop=scroll.scrollHeight)
+  }
+  onMount(()=>{
+    bridge.addEventListener('message',receive)
+    select('personal')
+    return ()=>bridge.removeEventListener('message',receive)
+  })
+</script>
+<aside>
+  <strong>A A R V A K</strong>
+  <small>GALAXIES</small>
+  {#each Object.entries(names) as [key,name]}
+    <button disabled={busy} aria-pressed={galaxy===key} onclick={()=>select(key)}>{name}</button>
+  {/each}
+  <div class="local">? &nbsp; Local only</div>
+</aside>
+<main>
+  <header><b>{names[galaxy]}</b><span>Bernard &nbsp; / &nbsp; Qwen 3.5 ? 9B</span></header>
+  <section bind:this={scroll}>
+    {#if more}<button disabled={busy} onclick={()=>{busy=true;post('older',{before:rows[0].seq})}}>Earlier messages</button>{/if}
+    {#if !rows.length}
+      <article><strong>BERNARD</strong>
+        <h1>{busy?'Opening local history?':'How can I help, sir?'}</h1>
+        Each Galaxy keeps a separate conversation on this PC.
+      </article>
+    {/if}
+    {#each rows as row}
+      <p class="user">{row.text}</p>
+      <strong>BERNARD</strong>
+      <p>{row.state==='pending' ? partial || 'Thinking?' : row.state==='failed' ? 'No local reply. Check that Ollama is running and the selected model is installed.' : row.reply ?? row.state}</p>
+    {/each}
+  </section>
+  <footer>
+    {#if error}<p role="alert">{error}</p>{/if}
+    <div class="box">
+      <textarea aria-label="Message Bernard" bind:this={composer} bind:value={draft} disabled={busy}
+        placeholder="Message Bernard?" onkeydown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}}></textarea>
+      {#if active}
+        <button disabled={stopped} onclick={()=>{stopped=true;post('cancel',{id:active})}}>Stop</button>
+      {:else}
+        <button disabled={busy||!draft.trim()} onclick={send}>Send</button>
+      {/if}
+    </div>
+    <span>Enter to send ? Shift + Enter for a new line ? Text only</span>
+  </footer>
+</main>

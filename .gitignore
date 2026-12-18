@@ -6,6 +6,7 @@
 /private/
 /backups/
 /target/
+/desktop/target/
 /experiments/**/target/
 /experiments/p0-02/build-*/
 /experiments/p0-02/pi/build-*/
