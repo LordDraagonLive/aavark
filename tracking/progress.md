@@ -1,5 +1,13 @@
 # Session handoff
 
+## 2026-12-18 — Isolated owner enrolment
+
+[R17-A.01–03 and R17-B.03 evidence](p1-enrol.md) covers experiments/p1-enrol and its Cargo.lock. Fixed an initial composite foreign key error in the disposable schema. Two final python -B experiments/p1-enrol/run.py runs passed with independent generated inputs, including forced process exit, database restart and simultaneous setup. cargo fmt --manifest-path experiments/p1-enrol/Cargo.toml --check passed. No real Windows identity or credentials used. No product matrix change. Next verify local Windows token binding and protected designation independently before considering real setup. Rollback by reverting the enrolment commit, preserving decision history and the shared Cargo cache. Publication scope is the reviewed master commits only. Exclude local provider files.
+
+## 2026-12-18 — Owner approval for isolated enrolment and this push
+
+R17-A.01–03 and R31-B.03. Owner approved synthetic Windows identities, generated credentials, wrong identity and TOTP cases, interrupted setup, restart and competing enrolments. No real enrolment. Owner explicitly authorised pushing the reviewed changes to the current public origin, superseding the preceding publication hold for this batch only. Exclude the staged Pi provider configuration. No change to future private deployment requirements.
+
 ## 2026-12-18 — Reviewed local checkpoints
 
 R17-A.01–03 and R31-B.02–03. Owner reports Windows password and PIN configured. No credential inspection or real enrolment. On master, commits a50f7c8 and 48f25c1 checkpoint the Phase 0 evidence and Phase 1 scoped read. Excluded the pre-staged experiments/p0-02/pi/models.json from both commits. It failed strict JSON parsing and contains provider configuration. Preserve it locally. GitHub metadata reported public visibility for origin. Hold publication pending clarification of the private-repository requirement.
