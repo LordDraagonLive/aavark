@@ -1,5 +1,26 @@
 # Session handoff
 
+## 2026-12-18 | Phase 4 experimental closeout
+
+R08-A/B, R11-B, R12-B, R13-A/B, R20-B. [Evidence, commands, limits and rollback](p4.md) for experiments/p4-probe and contracts/phase-4.md. All four approved disposable checks passed, including two Windows release runs. Clippy unavailable. No production changes or matrix promotions. Next prepare the R03.9/R04 and Phase 5 design review.
+
+## 2026-12-18 | Phase 4 approval
+
+Owner approved P4-01 through P4-04 in contracts/phase-4.md and closure of the experimental phase on success. Synthetic data only, no production thresholds or live changes. R08, R11–13 and R20.
+
+## 2026-12-18 | Checkpoint audit
+
+R14-B, R21-B, R08-B and desktop Phases 1-2. Local HEAD and git ls-remote origin refs/heads/master matched at 786ea74. Shell launch copy matched the debug build by hash. Windows ACL metadata showed no unexpected allow principals on Chat, the profile and its database directory. Permissions backup present. No live database contents inspected. Debian Docker showed no labelled Phase 3 containers and no local CE lease remained. CE flow itself was not rerun.
+
+Passed python -B desktop/test.py, python -B desktop/phase2.py, node desktop/archive.test.mjs and cargo test --locked --offline --manifest-path experiments/p3-connectors/Cargo.toml (12). Desktop isolation, encrypted history, selective import, cancellation, restart and local inference used synthetic data. cargo test --offline --locked --manifest-path desktop/shell/Cargo.toml -- --include-ignored --test-threads=1 returned nonzero. Identity, credentials/recovery and connected WebView passed. Legacy compatibility stopped at missing external fixture environment (NotPresent), inconclusive on this run. Phase 4 cargo run --release --locked --offline --manifest-path experiments/p4-probe/Cargo.toml exercised generation only.
+
+Staged local Pi configuration fails strict JSON parsing at line 15. Keep outside public commits. No matrix changes. Rollback removes this entry only. Next review Phase 4 proposal. Live ERPNext remains deferred.
+
+## 2026-12-18 | Phase 4 preparation
+
+R08-B, R11-B, R13-B, R20-B. Prepared [isolated check proposal](../contracts/phase-4.md) and experiments/p4-probe with standard-library Rust fixture data, timing and a Windows measurement script. cargo build --release --locked --offline and powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./measure.ps1 confirmed 200000 generated rows with paired local IDs and distinct quantities across two Galaxies. Five generation samples on the second run had median 1277100 ns and p95 1342200 ns. The process finished before working set sampling. No performance claim for a procedure. No live app changes. Rollback removes the isolated harness and proposal. Proposed checks require confirmation before implementing affected behavior.
+
+
 ## 2026-12-18 | Phase 3 disposable CE checkpoint
 
 R14-A.01 to 03, R14-B.02, R15-B.01 to 02 and R21-B. Added experiments/p3-ce, the ce_gate binary and Workflow scope to experiments/p3-connectors, and locked SHA-256 dependencies. [Commands, test design and cleanup](p3-ce.md). Ran cargo build --locked --offline --manifest-path experiments/p3-connectors/Cargo.toml --bin ce_gate and python -B experiments/p3-ce/run.py. The initial interactive run passed. A fresh instance answered readiness before draft registration succeeded. It returned 404 and was removed. Repeated with bounded draft-only retries and the complete scripted run passed.
