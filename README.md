@@ -1,6 +1,6 @@
 # AARVAK · local Codex handover 1.0
 
-Start here on the owner’s Windows 11 gaming PC. The repository contains the original planning documents, [Phase 0 evidence](tracking/p0-10.md), the [Windows Bastion and local Bernard chat](windows/bastion/README.md) and a separate [Phase 1 synthetic chat demonstration](tracking/p1-chat.md). These experiments do not enable production access.
+Start here on the owner’s Windows 11 gaming PC. The repository contains the original planning documents, [Phase 0 evidence](tracking/p0-10.md), the [Rust and Tauri desktop with Bastion and local Bernard chat](desktop/README.md) and a separate [Phase 1 synthetic chat demonstration](tracking/p1-chat.md). These experiments do not enable production access.
 
 1. Extract the ZIP into a new directory. Open the folder containing this file and AGENTS.md as the workspace. For an existing repository, inspect conflicts before copying anything.
 2. Read AGENTS.md and START.md. Paste the prompt from START.md into local Codex.

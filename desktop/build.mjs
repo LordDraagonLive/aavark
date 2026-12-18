@@ -1,18 +1,52 @@
 import { build } from 'esbuild'
 import { compile } from 'svelte/compiler'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs'
+import { basename } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
 
-await build({entryPoints:['adapter.ts'], format:'esm', outfile:'target/adapter.mjs'})
-const { js, warnings } = compile(readFileSync('Chat.svelte','utf8'), {filename:'Chat.svelte'})
-if (warnings.length) throw Error(warnings.map(w=>w.code).join(', '))
-const result = await build({
-  stdin:{contents:js.code+'\nimport {mount} from "svelte"; mount(Chat,{target:document.body})',resolveDir:process.cwd()},
-  bundle:true, minify:true, write:false, conditions:['browser','production'],
+process.chdir(fileURLToPath(new URL('.',import.meta.url)))
+
+await build({absWorkingDir:process.cwd(),entryPoints:['adapter.ts'], format:'esm', outfile:'target/adapter.mjs'})
+mkdirSync('target/ui',{recursive:true})
+await build({absWorkingDir:process.cwd(),
+  stdin:{contents:'import App from "./App.svelte";import {mount} from "svelte";mount(App,{target:document.body})',resolveDir:process.cwd()},
+  plugins:[{name:'svelte',setup(builder){
+    builder.onLoad({filter:/\.svelte$/},({path})=>{
+      const {js,warnings}=compile(readFileSync(path,'utf8'),{filename:basename(path)})
+      if(warnings.length)throw Error(warnings.map(w=>w.message).join(', '))
+      return {contents:js.code}
+    })
+  }}],
+  bundle:true,minify:true,outfile:'target/ui/app.js',conditions:['browser','production'],
   define:{'process.env.NODE_ENV':'"production"'}
 })
-const script=result.outputFiles[0].text
-const digest=createHash('sha256').update(script).digest('base64')
-writeFileSync('target/chat.html',`<!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${digest}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<style>${readFileSync('chat.css','utf8')}</style><body><script>${script}</script>`)
+copyFileSync('chat.css','target/ui/chat.css')
+writeFileSync('target/ui/index.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AARVAK</title><link rel="stylesheet" href="chat.css"><script defer src="app.js"></script></head><body></body></html>')
+
+// A small 32-bit Windows application icon, bottom-up DIB plus opacity mask.
+mkdirSync('shell/icons',{recursive:true})
+const icon=Buffer.alloc(62+32*32*4+128)
+icon.set([0,0,1,0,1,0,32,32,0,0,1,0,32,0])
+icon.writeUInt32LE(icon.length-22,14)
+icon.writeUInt32LE(22,18)
+icon.set([40,0,0,0,32,0,0,0,64,0,0,0,1,0,32,0],22)
+for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+  const d=Math.abs(x-15.5)
+  const ink=y>=5 && y<27 && (Math.abs(d-(26-y)*.41-1)<2 || (y>=11 && y<15 && d<7))
+  icon.writeUInt32LE(ink?0xff76e7ca:0xff0f1a27,62+(y*32+x)*4)
+}
+writeFileSync('shell/icons/icon.ico',icon)
+
+function cargo(args,cwd='.'){
+  execFileSync('cargo',[...args,'--locked'],{cwd,stdio:'inherit'})
+}
+cargo(['build'])
+cargo(['build'],'shell')
+if(process.argv.includes('--test')){
+  cargo(['test'],'shell')
+  execFileSync('cargo',['test','--locked','connected','--','--ignored','--nocapture'],{cwd:'shell',stdio:'inherit',timeout:260000})
+}
+mkdirSync('../target/bastion',{recursive:true})
+copyFileSync('shell/target/debug/aarvak.exe','../target/bastion/Aarvak.exe')
+console.log('Built target/bastion/Aarvak.exe')

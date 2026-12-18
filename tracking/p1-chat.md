@@ -1,6 +1,6 @@
 # Phase 1 · Scoped chat and task demonstration
 
-2026-12-18 · Local synthetic checks on Windows. [Bastion](../windows/bastion/README.md) is a separate sign-in prototype. This demonstration uses a temporary browser grant and two synthetic devices. No real conversations, account, paid inference, external connector or voice sample.
+2026-12-18 · Local synthetic checks on Windows. [Bastion](../desktop/README.md) is a separate sign-in prototype. This demonstration uses a temporary browser grant and two synthetic devices. No real conversations, account, paid inference, external connector or voice sample.
 
 ## Reproduce
 

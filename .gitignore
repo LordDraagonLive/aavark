@@ -11,3 +11,6 @@
 /experiments/p0-02/build-*/
 /experiments/p0-02/pi/build-*/
 node_modules/
+/desktop/shell/target/
+/desktop/shell/gen/
+/desktop/shell/icons/icon.ico

@@ -1,5 +1,24 @@
 # Session handoff
 
+## 2026-12-18 | Native Tauri desktop checkpoint
+
+R04-A.01, R05-A.01, R09-A.02, R17-A.01 to 03 and R17-B.03. Replaced windows/bastion with desktop/shell, desktop/App.svelte and the Tauri channel in desktop/Chat.svelte. Updated build.mjs, chat.css, .gitignore, launch notes and links. Removed the WinForms application, runtime assemblies and old build tooling. The standalone historical Windows token experiment is outside the desktop build. Keep target/bastion/Aarvak.exe as the launch path. [Build, boundaries and recovery notes](../desktop/README.md).
+
+- Ran cargo test compatibility -- --ignored twice using external, temporary version 1 and version 2 owner fixtures generated before retiring the prior executable. Both resumed the saved session, matched the protected key handoff digest and signed back in with different username case. Used synthetic records only. The migration needs no database rewrite.
+- Ran node desktop/build.mjs --test. Rust tests rejected a simulated foreign SID, damaged owner, bad password, wrong username, revoked token, and missing or invalid chat keys over existing storage. The hidden Tauri test signed in with a temporary account, received a local Pi reply, switched to an empty Galaxy and signed out. Early harness exit was inconclusive. Changed event loop shutdown and removed the two leftover fixture directories and registry keys. The normal suite excludes the external compatibility fixture. Repeated after removing the managed libraries. The hidden test took 13.57 seconds end to end. The installed executable hash matched the Rust output. cargo fmt --check for the shell, python tools/check.py and git diff --cached --check passed.
+- Compared owner registry ACL flags only. No real credential, session, conversation or database reads for this migration. Did not invoke real UAC setup, enrol another owner, benchmark against the old build or test production recovery. Existing storage ACL and shared-role findings remain open. No matrix promotion. Rollback by rebuilding f1ed378 separately with the app closed and preserving all data. Next verify ordinary launch from the original Windows account before further hardening.
+
+
+## 2026-12-18 | Desktop supersession
+
+Owner requested a fresh Rust and Tauri 2 desktop implementation with Svelte and removal of WinForms. This supersedes the C# UI and host choice. Preserve the single-owner Windows registration, account and chat key formats, sign-in preferences and scoped histories. Use synthetic tests only.
+
+
+## 2026-12-18 | Read-only desktop access review
+
+R17-A.01?02 and R09-A.02. Reviewed windows/bastion, desktop/src and live setup metadata with Get-Acl, Get-NetTCPConnection and host authentication method checks. Cluster initialized, loopback IPv4 only, SCRAM host entries, no pending directory or bootstrap file. An inherited development sandbox read grant extends to PostgreSQL files. No conversation, key or verifier inspection. Ran build.compile_app(test=True) in a temporary folder and all 38 standalone Windows checks passed. No live login, logout, restart or changes to ACLs. The app enforces Galaxy scope above a shared database role. Missing protected keys can currently trigger fresh key generation despite an existing cluster. Prioritize restricted storage permissions and a tested missing-key recovery path before sensitive use. No runtime rollback or matrix changes. Remove this note to revert documentation.
+
+
 ## 2026-12-18 | Phase 1 Windows initdb startup correction
 
 R09-A.02, R17-A.02. The reported initdb popup likely came from the earlier stripped-environment probe. No normal chat directory or matching event timestamp was available to establish its origin. Disposable initdb runs reproduced 0xc0000005 without PATH and COMSPEC. Adding either alone succeeded. APPDATA or USERPROFILE alone did not help. desktop/src/storage.rs now supplies System32 and its cmd.exe for PostgreSQL child processes. desktop/test.py deliberately omits both inherited settings.
@@ -9,7 +28,7 @@ cargo build --offline --locked, desktop/test.py via Python runpy with Windows er
 
 ## 2026-12-18 | Phase 1 local prototype checkpoint
 
-R03.9-A.01?02, R04-A.01?02, R05-A.01?02, R09-A.02, R17-A.01?03. Connected windows/bastion to desktop/ Rust, SQLx, Svelte and restricted Pi. See [launch and storage notes](../windows/bastion/README.md). Updated README and ignored build outputs. Real local text inference only. The [separate synthetic harness](p1-chat.md) demonstrates task budgets, approvals, receipts, verification and recovery. These controls are not connected to live actions. No matrix promotion or production acceptance.
+R03.9-A.01?02, R04-A.01?02, R05-A.01?02, R09-A.02, R17-A.01?03. Connected windows/bastion to desktop/ Rust, SQLx, Svelte and restricted Pi. See [launch and storage notes](../desktop/README.md). Updated README and ignored build outputs. Real local text inference only. The [separate synthetic harness](p1-chat.md) demonstrates task budgets, approvals, receipts, verification and recovery. These controls are not connected to live actions. No matrix promotion or production acceptance.
 
 - Ran cargo build --locked --offline in desktop and node build.mjs. python -B desktop/test.py passed native Windows Ollama streaming, duplicate suppression, three other empty scopes, stale refusal, cancellation, restart and interruption. A synthetic marker was absent from database files after shutdown and decrypted on restart. This is a spot check, not an encryption audit.
 - python -B windows/bastion/build.py --connected passed the Bastion suite, protected key reuse, hidden Svelte keyboard send and local reply, logout, denied key access and cleanup. Used generated records only. No real owner login, WSL inference, external provider or model download. Early failures involved initdb input, stripped process settings, sandbox DPAPI and initial WebView navigation. Corrected and reran under Windows. Failed diagnostic attempts may leave temporary synthetic folders. Clippy unavailable in the installed toolchain.
@@ -48,7 +67,7 @@ The owner confirmed case-insensitive login works. R17-A.02 still needs a real Wi
 
 ## 2026-12-18 — Local Bastion session update
 
-R17-A.02 and R17-B.03. Updated windows/bastion/{Owner,Session,Window,Tests}.cs, build.py and README.md, docs/SRS.md and tracking/questions.md. Version 2 uses an invariant uppercase username digest. Version 1 requires one exact-case login to cache protected spelling. Both check the existing password without case conversion. The encrypted local UI session is scoped to the Windows profile and owner record. Sign-out deletes it. No core or Galaxy authority, remote revocation or rollback protection against a restored user profile. [Launch and storage notes](../windows/bastion/README.md).
+R17-A.02 and R17-B.03. Updated windows/bastion/{Owner,Session,Window,Tests}.cs, build.py and README.md, docs/SRS.md and tracking/questions.md. Version 2 uses an invariant uppercase username digest. Version 1 requires one exact-case login to cache protected spelling. Both check the existing password without case conversion. The encrypted local UI session is scoped to the Windows profile and owner record. Sign-out deletes it. No core or Galaxy authority, remote revocation or rollback protection against a restored user profile. [Launch and storage notes](../desktop/README.md).
 
 python -B windows/bastion/build.py --test passed with synthetic accounts in isolated HKCU keys, including process relaunch, sign-out across windows, both username formats, wrong password case, tampering and owner replacement. Output target/bastion/Aarvak.exe SHA-256 1707C502F2A5DA1054668FDC894E59E0FD62DF135F0C5F6D2DE4D927B068B28A. No real login, owner modification, UAC or OS restart performed. python tools/check.py and git diff --check passed with line-ending warnings. No matrix promotion or publication. Next verify the owner's original-case login once and resume after a normal Windows restart. Rollback for an existing v1 owner requires signing out first, then restoring the preceding build. Do not downgrade a v2 owner to the v1 reader or delete the protected owner.
 
@@ -58,7 +77,7 @@ Owner confirmed case-insensitive usernames and persistent local sign-in across a
 
 ## 2026-12-18 — Local Bastion username and password prototype
 
-R17-A.01–03 and R17-B.01–03. Updated docs/SRS.md, tracking/questions.md and contracts/phase-1.md for the latest owner amendment. Added [Windows launch and rollback context](../windows/bastion/README.md), Window.cs, Owner.cs, Store.cs, Tests.cs, app.manifest and build.py. Used the installed .NET Framework compiler 14.8.10001.0 and WinForms for this Windows-only UI and UAC helper to reuse the token experiment. No new runtime dependencies. The QR and OTP packages evaluated before the amendment were removed from the build cache. The Rust core is unchanged.
+R17-A.01–03 and R17-B.01–03. Updated docs/SRS.md, tracking/questions.md and contracts/phase-1.md for the latest owner amendment. Added [Windows launch and rollback context](../desktop/README.md), Window.cs, Owner.cs, Store.cs, Tests.cs, app.manifest and build.py. Used the installed .NET Framework compiler 14.8.10001.0 and WinForms for this Windows-only UI and UAC helper to reuse the token experiment. No new runtime dependencies. The QR and OTP packages evaluated before the amendment were removed from the build cache. The Rust core is unchanged.
 
 Ran python -B windows/bastion/build.py --test. After correcting compiler argument ordering and a WinForms name collision, the final run passed 24 checks including synthetic credentials, SID mismatch, damaged records, ACL inspection, interrupted publication, a competing write, replacement denial, cleanup, simulated UAC cancellation and form sign-in and sign-out. The host token reported limited split elevation. Machine owner key absent at preflight. No actual UAC, machine write, alternate Windows login or owner registration was performed. The disposable registry tests used HKCU. Real elevated ACL installation, recovery, throttling and core sessions remain unverified. No matrix change.
 

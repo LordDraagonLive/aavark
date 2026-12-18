@@ -1,10 +1,14 @@
 <script>
   import {onMount,tick} from 'svelte'
   const names={personal:'Personal',helagen:'HelaGen',osusala:'Adhikari Osusala',development:'AARVAK Development'}
-  const bridge=window.chrome.webview
+  export let logout
+  export let lock
+  const {invoke,Channel}=window.__TAURI__.core
   let galaxy='personal', epoch=0, rows=[], draft='', active='', partial='', busy=true
   let scroll, composer, more=false, error='', stopped=false
-  function post(op,extra={}) { bridge.postMessage({op,galaxy,epoch,...extra}) }
+  function post(op,extra={}) {
+    invoke('chat',{frame:{op,galaxy,epoch,...extra}}).catch(()=>receive({op:'error'}))
+  }
   function select(next) {
     galaxy=next
     busy=true
@@ -13,7 +17,8 @@
     more=false
     post('select')
   }
-  async function receive({data:m}) {
+  async function receive(m) {
+    if(m.op==='locked'){lock();return}
     if(m.op==='error') {
       error='Could not open local chat. Close other AARVAK windows and restart the app.'
       active=''
@@ -50,9 +55,11 @@
     tick().then(()=>scroll.scrollTop=scroll.scrollHeight)
   }
   onMount(()=>{
-    bridge.addEventListener('message',receive)
-    select('personal')
-    return ()=>bridge.removeEventListener('message',receive)
+    let mounted=true
+    const stream=new Channel()
+    stream.onmessage=m=>{if(mounted)receive(m)}
+    invoke('connect',{stream}).then(()=>{if(mounted)select('personal')}).catch(()=>receive({op:'error'}))
+    return ()=>{mounted=false}
   })
 </script>
 <aside>
@@ -61,35 +68,36 @@
   {#each Object.entries(names) as [key,name]}
     <button disabled={busy} aria-pressed={galaxy===key} onclick={()=>select(key)}>{name}</button>
   {/each}
-  <div class="local">? &nbsp; Local only</div>
+  <div class="local">&#9679; &nbsp; Local only</div>
+  <button onclick={logout}>Sign out</button>
 </aside>
 <main>
-  <header><b>{names[galaxy]}</b><span>Bernard &nbsp; / &nbsp; Qwen 3.5 ? 9B</span></header>
+  <header><b>{names[galaxy]}</b><span>Bernard &nbsp; / &nbsp; Qwen 3.5 &middot; 9B</span></header>
   <section bind:this={scroll}>
     {#if more}<button disabled={busy} onclick={()=>{busy=true;post('older',{before:rows[0].seq})}}>Earlier messages</button>{/if}
     {#if !rows.length}
       <article><strong>BERNARD</strong>
-        <h1>{busy?'Opening local history?':'How can I help, sir?'}</h1>
+        <h1>{busy?'Opening local history...':'How can I help, sir?'}</h1>
         Each Galaxy keeps a separate conversation on this PC.
       </article>
     {/if}
     {#each rows as row}
       <p class="user">{row.text}</p>
       <strong>BERNARD</strong>
-      <p>{row.state==='pending' ? partial || 'Thinking?' : row.state==='failed' ? 'No local reply. Check that Ollama is running and the selected model is installed.' : row.reply ?? row.state}</p>
+      <p>{row.state==='pending' ? partial || 'Thinking...' : row.state==='failed' ? 'No local reply. Check that Ollama is running and the selected model is installed.' : row.reply ?? row.state}</p>
     {/each}
   </section>
   <footer>
     {#if error}<p role="alert">{error}</p>{/if}
     <div class="box">
       <textarea aria-label="Message Bernard" bind:this={composer} bind:value={draft} disabled={busy}
-        placeholder="Message Bernard?" onkeydown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}}></textarea>
+        placeholder="Message Bernard..." onkeydown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}}></textarea>
       {#if active}
         <button disabled={stopped} onclick={()=>{stopped=true;post('cancel',{id:active})}}>Stop</button>
       {:else}
         <button disabled={busy||!draft.trim()} onclick={send}>Send</button>
       {/if}
     </div>
-    <span>Enter to send ? Shift + Enter for a new line ? Text only</span>
+    <span>Enter to send &middot; Shift + Enter for a new line &middot; Text only</span>
   </footer>
 </main>
