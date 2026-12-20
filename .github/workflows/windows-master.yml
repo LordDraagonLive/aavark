@@ -10,9 +10,23 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
+      - name: Check out the exact public master revision
+        shell: pwsh
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_SHA -cnotmatch '^[0-9a-f]{64}$') { throw 'Expected a SHA-256 Git revision' }
+          git init --object-format=sha256 --initial-branch=master .
+          if ($LASTEXITCODE) { throw 'Git initialization failed' }
+          git fetch --no-tags --depth=1 https://github.com/LordDraagonLive/aavark.git refs/heads/master
+          if ($LASTEXITCODE) { throw 'Master fetch failed' }
+          $tip = git rev-parse --verify FETCH_HEAD
+          if ($LASTEXITCODE -or $tip -cne $env:GITHUB_SHA) { throw 'Master moved since this run started' }
+          git checkout --quiet --detach $tip
+          if ($LASTEXITCODE) { throw 'Checkout failed' }
+          $head = git rev-parse --verify HEAD
+          if ($LASTEXITCODE -or $head -cne $env:GITHUB_SHA) { throw 'Unexpected checkout revision' }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '26.15.0'
