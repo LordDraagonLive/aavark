@@ -36,7 +36,7 @@ pub async fn create(
         "title":title,
         "plan":plan,
         "progress":"",
-        "status":"active",
+        "status":"idle",
         "baseHead":head
     });
     let event =
@@ -44,6 +44,24 @@ pub async fn create(
     db.create_foundry_task("development", project_id, &id, &task, &event_id, &event)
         .await?;
     Ok(json!({"task":db.foundry_task("development", project_id, &id).await?.ok_or("task")?}))
+}
+
+/// Explicitly starts Bernard for an idle task. Creating or reopening a task
+/// never starts execution implicitly.
+pub async fn start(db: &Database, project_id: &str, task_id: &str) -> Result<Value> {
+    let mut task = db
+        .foundry_task("development", project_id, task_id)
+        .await?
+        .ok_or("task not found")?;
+    if task["status"] != "idle" {
+        return Err("only idle tasks can be started".into());
+    }
+    task["status"] = json!("active");
+    let event_id = foundry::nonce();
+    let event = json!({"kind":"started","text":"Bernard started explicitly by the owner."});
+    db.update_foundry_task_with_event("development", project_id, task_id, &task, &event_id, &event)
+        .await?;
+    Ok(json!({"task":db.foundry_task("development", project_id, task_id).await?.ok_or("task")?}))
 }
 
 pub async fn progress(db: &Database, project_id: &str, task_id: &str, note: &str) -> Result<Value> {
@@ -316,6 +334,7 @@ mod tests {
 
     #[test]
     fn task_status_transitions_are_bounded() {
+        assert!(!can_transition("idle", "completed"));
         assert!(can_transition("active", "blocked"));
         assert!(can_transition("active", "cancelled"));
         assert!(can_transition("active", "completed"));

@@ -117,6 +117,12 @@
         goal=r.task.plan;confirmed=false
         taskEvents=r.events;taskEventsBefore=r.eventsBefore
       }
+      if(action==='startTask'){
+        updateTask(r.task)
+        activeTaskId=r.task.id;viewingTaskId=r.task.id
+        taskTitle=r.task.title;taskPlan=r.task.plan;taskProgress=r.task.progress
+        goal=r.task.plan;confirmed=false;clear()
+      }
       if(action==='setTaskStatus'){
         updateTask(r.task)
         hideTaskEvents(r.task.id)
@@ -302,6 +308,9 @@
             </section>
           {/if}
           <button disabled={blocked} onclick={()=>viewTaskEvents(task.id)}>View task history</button>
+          {#if task.status==='idle'}
+            <button disabled={blocked} onclick={()=>run('startTask',{taskId:task.id})}>Start Bernard</button>
+          {/if}
           {#if ['active','blocked'].includes(task.status)}
             <button disabled={blocked} onclick={()=>run('resumeTask',{taskId:task.id})}>Open or resume</button>
           {/if}

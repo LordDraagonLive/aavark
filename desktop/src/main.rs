@@ -208,7 +208,7 @@ async fn run() -> Result<()> {
                     Some(
                         action @ ("tasks" | "createTask" | "updateTaskPlan" | "taskEvents"
                         | "saveTaskProgress" | "saveTaskCheckpoint" | "taskCheckpoints"
-                        | "resumeTask" | "setTaskStatus" | "removeTask"),
+                        | "resumeTask" | "startTask" | "setTaskStatus" | "removeTask"),
                     ) => {
                         let project_id = c["projectId"]
                             .as_str()
@@ -274,6 +274,10 @@ async fn run() -> Result<()> {
                             "resumeTask" => {
                                 workshop = foundry::Foundry::default();
                                 tasks::resume(&db, project_id, task_id, &repo, &root, &project).await
+                            }
+                            "startTask" => {
+                                workshop = foundry::Foundry::default();
+                                tasks::start(&db, project_id, task_id).await
                             }
                             "setTaskStatus" => {
                                 workshop = foundry::Foundry::default();
