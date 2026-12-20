@@ -1768,8 +1768,11 @@ mod tests {
         .await?["task"]
             .clone();
         let task_two_id = task_two["id"].as_str().ok_or("task id")?.to_owned();
-        assert_eq!(task_one["status"], "active");
-        assert_eq!(task_two["status"], "active");
+        assert_eq!(task_one["status"], "idle");
+        assert_eq!(task_two["status"], "idle");
+        let started_task = tasks::start(&db, &registered_id, &task_one_id).await?["task"].clone();
+        assert_eq!(started_task["status"], "active");
+        assert!(tasks::start(&db, &registered_id, &task_one_id).await.is_err());
         let retained_worktree = root.join("retained-task-worktree");
         fs::create_dir(&retained_worktree)?;
         db.append_foundry_task_event(
