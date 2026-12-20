@@ -2960,6 +2960,9 @@ mod tests {
         OsRng.fill_bytes(&mut keys);
         let db = storage::Database::connect(owner.clone(), keys.clone()).await?;
         let g = "development";
+        let project = projects::register(&db, g, "Handover project", repo.to_str().ok_or("repo path")?).await?;
+        let project_id = project["project"]["id"].as_str().ok_or("project id")?.to_owned();
+        projects::set_permissions(&db, g, &project_id, &json!({"read":true,"propose":true,"check":true})).await?;
         let pin = models::Pin::default();
         let mut f = Foundry::default();
         let head = git(&repo, &["rev-parse", "HEAD"]).await?.trim().to_owned();
@@ -2975,6 +2978,8 @@ mod tests {
                 )
             };
             let request = json!({"action":"suggest","file":file,"head":head,"model":pin.value(),"classification":"internal","from":old,"goal":goal,"confirmed":true,"refs":[]});
+            let mut request = request;
+            request["projectId"] = json!(project_id);
             let r = f.dispatch(g, &request, &repo, &dir, &db, &pin).await?;
             let label = r["proposal"].as_str().unwrap().trim();
             assert!(
@@ -2993,6 +2998,7 @@ mod tests {
         }
         println!("Bernard proposed and matched: {expected}");
         let mut request = json!({"action":"preview","head":head,"goal":"Explain committed files in the label and match its assertion","confirmed":true,"edits":edits});
+        request["projectId"] = json!(project_id);
         let mut saved = String::new();
         for good in [false, true] {
             request["edits"][1]["to"] = if good {
@@ -3001,13 +3007,13 @@ mod tests {
                 json!("Missing label")
             };
             let review = f.dispatch(g, &request, &repo, &dir, &db, &pin).await?;
-            let apply = json!({"action":"apply","token":review["token"]});
+            let apply = json!({"action":"apply","token":review["token"],"projectId":project_id});
             let applied = f.dispatch(g, &apply, &repo, &dir, &db, &pin).await?;
             assert!(f.dispatch(g, &apply, &repo, &dir, &db, &pin).await.is_err());
-            let check = json!({"action":"check","token":applied["check"]});
+            let check = json!({"action":"check","token":applied["check"],"projectId":project_id});
             let checked = f.dispatch(g, &check, &repo, &dir, &db, &pin).await?;
             assert_eq!(checked["passed"], good, "{checked}");
-            let approve = json!({"action":"checkpoint","token":checked["checkpoint"]});
+            let approve = json!({"action":"checkpoint","token":checked["checkpoint"],"projectId":project_id});
             if !good {
                 assert!(
                     f.dispatch(g, &approve, &repo, &dir, &db, &pin)
@@ -3030,11 +3036,13 @@ mod tests {
         drop(db);
         let db = storage::Database::connect(owner, keys).await?;
         let mut f = Foundry::default();
-        assert_eq!(db.development_notes(g, None).await?.len(), 1);
+        assert_eq!(db.development_notes_in_project(g, &project_id, None).await?.len(), 1);
         for action in ["restore", "baseline"] {
             let request = json!({"action":action,"id":saved});
+            let mut request = request;
+            request["projectId"] = json!(project_id);
             let review = f.dispatch(g, &request, &repo, &dir, &db, &pin).await?;
-            let apply = json!({"action":"apply","token":review["token"]});
+            let apply = json!({"action":"apply","token":review["token"],"projectId":project_id});
             let applied = f.dispatch(g, &apply, &repo, &dir, &db, &pin).await?;
             let candidate = Path::new(applied["directory"].as_str().unwrap());
             for (name, source) in [("Foundry.svelte", ui), ("foundry.check.json", fixture)] {
