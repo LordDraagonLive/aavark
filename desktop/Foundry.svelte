@@ -87,7 +87,7 @@
       }
       if(action==='createTask'){
         updateTask(r.task)
-        activeTaskId=r.task.id;viewingTaskId=''
+        activeTaskId='';viewingTaskId=r.task.id
         taskTitle=r.task.title;taskPlan=r.task.plan;taskProgress=r.task.progress
         newTaskTitle='';newTaskPlan=''
         goal=r.task.plan;confirmed=false
