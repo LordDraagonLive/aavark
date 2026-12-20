@@ -18,3 +18,7 @@ Amended 2026-12-18 · R17-A.01–03. Use username and password only for the curr
 Resolved 2026-12-18 · R17-A.02. Ignore username capitalization, preserve password case and retain the local login across restarts until explicit sign-out.
 
 Resolved 2026-12-18 · R17-A.01–03. First enrolment uses the designated local Windows account and a local setup command. No email or Microsoft account required.
+
+## R26 and R29-B public source scope
+
+Only reviewed, sanitised changes may be published with explicit owner approval. Keep provider configuration and private records local. Foundry edits, checks and checkpoints require separate approvals. The owner merges the pull request. Verified master updates install automatically after checks. Additional projects require explicit registration and project-specific grants. Local debugging uses observed failures and selected context. Metered Pi cloud chat is limited to new Public messages. Never purchase credits automatically. Verified master updates require backup, health and data checks.

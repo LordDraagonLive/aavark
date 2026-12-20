@@ -10,7 +10,7 @@
 <main class="overview">
   <section class="hero">
     <div class="copy">
-      <div class="eyebrow"><i></i>{local?'Galaxy / Local only':'The Observatory'}</div>
+      <div class="eyebrow"><i></i>{local?'Galaxy overview':'The Observatory'}</div>
       <h1>{#if local}{names[galaxy]}{:else}Welcome<br/><em>back, sir.</em>{/if}</h1>
       <p>{local?'Your conversations and saved memories stay in this Galaxy on this PC.':'Four Galaxies in your Space. Where shall we begin?'}</p>
       <div class="actions">

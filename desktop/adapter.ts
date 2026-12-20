@@ -8,10 +8,11 @@ for (const cap of ['net','child','worker','fs.write','addons','ffi'] as const) {
 }
 const input = createInterface({input:process.stdin})[Symbol.asyncIterator]()
 const cost = {input:0,output:0,cacheRead:0,cacheWrite:0,total:0}
+const prompt = JSON.parse((await input.next()).value)
 const agent = new Agent({
   initialState:{
     tools:[],
-    model:{id:'local', name:'Bernard', provider:'ollama', api:'openai-completions',
+    model:{id:prompt.model, name:'Bernard', provider:'ollama', api:'openai-completions',
       baseUrl:'http://127.0.0.1:11434', input:['text'], reasoning:false, cost,
       contextWindow:2048, maxTokens:384}
   },
@@ -45,7 +46,7 @@ agent.subscribe(event => {
     console.log(JSON.stringify(event.assistantMessageEvent.delta))
   }
 })
-await agent.prompt(JSON.parse((await input.next()).value))
+await agent.prompt(prompt.text)
 await agent.waitForIdle()
 const last = agent.state.messages.at(-1)
 if (last?.role !== 'assistant' || agent.state.isStreaming) throw Error('incomplete stream')

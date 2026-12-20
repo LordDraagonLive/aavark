@@ -1,6 +1,14 @@
+mod change_limits;
+mod cloud;
+mod crate_check;
+mod foundry;
 mod inference;
 mod library;
+mod models;
+mod native;
+mod projects;
 mod storage;
+mod tasks;
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
 use tokio::time::{Duration, timeout};
@@ -14,6 +22,30 @@ fn emit(v: Value) -> Result<()> {
     writeln!(out, "{v}")?;
     out.flush()?;
     Ok(())
+}
+fn local_send(c: &Value, pin: &models::Pin) -> bool {
+    pin.provider().is_none()
+        && c["route"] == "ollama"
+        && c["model"] == pin.value()
+        && matches!(
+            c["classification"].as_str(),
+            Some("public" | "internal" | "confidential")
+        )
+}
+#[test]
+fn deny_cloud_and_restricted() {
+    let pin = models::Pin::default();
+    let mut c = json!({"model":pin.value(),"route":"ollama","classification":"public"});
+    assert!(local_send(&c, &pin));
+    for route in ["openai", "openai-codex", "github-copilot", "unknown"] {
+        c["route"] = json!(route);
+        assert!(!local_send(&c, &pin));
+    }
+    c["route"] = json!("ollama");
+    for level in ["restricted", "", "unknown"] {
+        c["classification"] = json!(level);
+        assert!(!local_send(&c, &pin));
+    }
 }
 async fn run() -> Result<()> {
     let (tx, mut rx) = tokio::sync::mpsc::channel::<Value>(8);
@@ -55,7 +87,36 @@ async fn run() -> Result<()> {
     );
     drop(raw);
     let db = storage::Database::connect(owner, keys).await?;
+    #[cfg(debug_assertions)]
+    if std::env::var_os("AARVAK_TEST_SEED_REPAIR_HISTORY").is_some() {
+        db.record_repair_attempt_in_project(
+            "development",
+            storage::DEFAULT_PROJECT_ID,
+            &"a".repeat(32),
+            &json!({
+                "session":"prior-synthetic-session",
+                "status":"blocked",
+                "goal":"Synthetic repair-history rendering fixture",
+                "head":"b".repeat(40),
+                "file":"src/lib.rs",
+                "line":3,
+                "original":"fn valid() -> bool { true }",
+                "failedReplacement":"fn valid() -> bool { false }",
+                "diagnostic":{"reason":"Synthetic failing check"},
+                "failures":[{"replacement":"fn valid() -> bool { false }","result":"Synthetic failure"}],
+                "references":[{"path":"README.md","line":1,"text":"Synthetic source evidence"}],
+                "model":"local fixture",
+                "input":"SYNTHETIC_HISTORY_INPUT",
+                "output":"SYNTHETIC_HISTORY_OUTPUT",
+                "candidate":null,
+                "checkReport":{"reason":"Synthetic test failure"}
+            }),
+        )
+        .await?;
+    }
     let mut galaxy = String::new();
+    let mut pin = models::Pin::default();
+    let mut workshop = foundry::Foundry::default();
     let mut epoch = 0u64;
     while let Some(c) = rx.recv().await {
         let g = c["galaxy"].as_str().unwrap_or("");
@@ -63,13 +124,270 @@ async fn run() -> Result<()> {
         let mut before = i64::MAX;
         if op == "select" && GALAXIES.contains(&g) {
             galaxy = g.to_owned();
+            workshop = foundry::Foundry::default();
             epoch += 1;
+            pin = db.selection(g).await?;
         } else if g.is_empty() || g != galaxy || c["epoch"] != epoch {
             emit(json!({"op":"denied"}))?;
             continue;
+        } else if matches!(op, "models" | "choose") {
+            let client = models::client()?;
+            let list = models::inventory(&client).await;
+            let mut error = list
+                .is_err()
+                .then_some("Cannot reach Ollama. Start it and refresh.");
+            let items = list.unwrap_or_default();
+            let catalog = models::catalog().unwrap_or_default();
+            if let Some(item) = cloud::choice(&c["model"], &catalog).filter(|_| op == "choose") {
+                if db.choose(g, &item).await.is_ok() {
+                    pin = item;
+                    error = None;
+                } else {
+                    error = Some("Could not save this cloud model.");
+                }
+            } else if op == "choose" && error.is_none() {
+                if let Some(item) = items.iter().find(|p| p.value() == c["model"]) {
+                    if models::verify(&client, item).await.is_ok()
+                        && db.choose(g, item).await.is_ok()
+                    {
+                        pin = item.clone();
+                    } else {
+                        error = Some(
+                            "Could not verify or save this chat model. Your selection is unchanged.",
+                        )
+                    }
+                } else {
+                    error = Some("Model changed or missing. Refresh and choose again.")
+                }
+            }
+            emit(
+                json!({"op":"models","catalog":catalog,"galaxy":g,"epoch":epoch,"items":items.iter().map(models::Pin::value).collect::<Vec<_>>(),"selected":pin.value(),"saved":op=="choose" && error.is_none(),"error":error}),
+            )?;
+            continue;
         } else if op == "library" {
-            let result = match db.library(g, &c).await {
+            // A missing task or checkout must fail this request, never the session.
+            let task: Result<Value> = async {
+                if c["kind"] != "foundry" {
+                    return db.library(g, &c).await;
+                }
+                let root = std::path::PathBuf::from(std::env::var("AARVAK_ROOT")?).join(&db.owner);
+                let desktop =
+                    std::path::PathBuf::from(std::env::var_os("AARVAK_DESKTOP").ok_or("desktop")?);
+                let checkout =
+                    std::env::var_os("AARVAK_DEVELOPMENT_CHECKOUT").map(std::path::PathBuf::from);
+                let default_repo = checkout
+                    .as_deref()
+                    .or_else(|| desktop.parent())
+                    .ok_or("repo")?;
+                match c["action"].as_str() {
+                    Some("projects") => projects::list(&db, g).await,
+                    Some("registerProject") => {
+                        workshop = foundry::Foundry::default();
+                        projects::register(
+                            &db,
+                            g,
+                            c["name"].as_str().unwrap_or(""),
+                            c["path"].as_str().unwrap_or(""),
+                        )
+                        .await
+                    }
+                    Some("setProjectPermissions") => {
+                        workshop = foundry::Foundry::default();
+                        projects::set_permissions(
+                            &db,
+                            g,
+                            c["projectId"].as_str().unwrap_or(""),
+                            &c["permissions"],
+                        )
+                        .await
+                    }
+                    Some(
+                        action @ ("tasks" | "createTask" | "updateTaskPlan" | "taskEvents"
+                        | "saveTaskProgress" | "saveTaskCheckpoint" | "taskCheckpoints"
+                        | "resumeTask" | "setTaskStatus" | "removeTask"),
+                    ) => {
+                        let project_id = c["projectId"]
+                            .as_str()
+                            .unwrap_or(storage::DEFAULT_PROJECT_ID);
+                        let (repo, _) = projects::resolve(&db, g, project_id, default_repo).await?;
+                        let task_id = c["taskId"].as_str().unwrap_or("");
+                        match action {
+                            "tasks" => tasks::list(&db, project_id, c["before"].as_i64()).await,
+                            "createTask" => {
+                                workshop = foundry::Foundry::default();
+                                tasks::create(
+                                    &db,
+                                    project_id,
+                                    &repo,
+                                    c["title"].as_str().unwrap_or(""),
+                                    c["plan"].as_str().unwrap_or(""),
+                                )
+                                .await
+                            }
+                            "updateTaskPlan" => {
+                                let result = tasks::edit_plan(
+                                    &db,
+                                    project_id,
+                                    task_id,
+                                    c["title"].as_str().unwrap_or(""),
+                                    c["plan"].as_str().unwrap_or(""),
+                                )
+                                .await;
+                                if result.is_ok() {
+                                    workshop = foundry::Foundry::default();
+                                }
+                                result
+                            }
+                            "taskEvents" => {
+                                tasks::events(&db, project_id, task_id, c["before"].as_i64()).await
+                            }
+                            "saveTaskProgress" => {
+                                let result = tasks::progress(
+                                    &db,
+                                    project_id,
+                                    task_id,
+                                    c["note"].as_str().unwrap_or(""),
+                                )
+                                .await;
+                                if result.is_ok() {
+                                    workshop = foundry::Foundry::default();
+                                }
+                                result
+                            }
+                            "saveTaskCheckpoint" => {
+                                tasks::save_checkpoint(&db, project_id, task_id).await
+                            }
+                            "taskCheckpoints" => {
+                                tasks::checkpoints(
+                                    &db,
+                                    project_id,
+                                    c["taskId"].as_str(),
+                                    c["before"].as_i64(),
+                                )
+                                .await
+                            }
+                            "resumeTask" => {
+                                workshop = foundry::Foundry::default();
+                                tasks::resume(&db, project_id, task_id, &repo).await
+                            }
+                            "setTaskStatus" => {
+                                workshop = foundry::Foundry::default();
+                                tasks::set_status(
+                                    &db,
+                                    project_id,
+                                    task_id,
+                                    c["status"].as_str().unwrap_or(""),
+                                )
+                                .await
+                            }
+                            "removeTask" => {
+                                workshop = foundry::Foundry::default();
+                                tasks::remove(&db, project_id, task_id).await
+                            }
+                            _ => Err("task action".into()),
+                        }
+                    }
+                    Some(action) => {
+                        let project_id = c["projectId"]
+                            .as_str()
+                            .unwrap_or(storage::DEFAULT_PROJECT_ID);
+                        match projects::resolve(&db, g, project_id, default_repo).await {
+                            Ok((repo, project)) => {
+                                let task_status = if let Some(task_id) = c["taskId"].as_str() {
+                                    Some(
+                                        db.foundry_task(g, project_id, task_id)
+                                            .await?
+                                            .ok_or("task not found")?["status"]
+                                            .clone(),
+                                    )
+                                } else {
+                                    None
+                                };
+                                if task_status
+                                    .as_ref()
+                                    .is_some_and(|status| status != "active")
+                                {
+                                    Ok(
+                                        json!({"error":"This task is not active. Resume or choose an active task before using Foundry."}),
+                                    )
+                                } else if !projects::allows(&project, action) {
+                                    Ok(
+                                        json!({"error":"This project has not granted the requested capability."}),
+                                    )
+                                } else if pin.provider().is_some()
+                                    && matches!(action, "suggest" | "repair")
+                                {
+                                    Err("Foundry needs local inference".into())
+                                } else {
+                                    workshop.dispatch(g, &c, &repo, &root, &db, &pin).await
+                                }
+                            }
+                            Err(error) => Err(error),
+                        }
+                    }
+                    None => Err("Foundry action required".into()),
+                }
+            }
+            .await;
+            let result = match task {
                 Ok(value) => value,
+                Err(_) if c["kind"] == "foundry" => {
+                    let message = match c["action"].as_str() {
+                        Some("suggest" | "repair") => {
+                            "Unable to generate a complete proposal. Check Ollama, the selected model, requirements and the 4096-byte local prompt limit."
+                        }
+                        Some("projects") => "Could not load the Development project registry.",
+                        Some("registerProject") => {
+                            "Project not registered. Check the name and select an absolute local Git root."
+                        }
+                        Some("setProjectPermissions") => {
+                            "Project permissions were not changed. Review the selected grants and retry."
+                        }
+                        Some("tasks" | "taskEvents" | "taskCheckpoints") => {
+                            "Could not load task history for this registered project."
+                        }
+                        Some("createTask") => {
+                            "Task not created. Check its title, plan and current project revision."
+                        }
+                        Some("updateTaskPlan") => {
+                            "Task plan was not changed. Confirm the task is active and review its title and plan."
+                        }
+                        Some("saveTaskProgress" | "saveTaskCheckpoint") => {
+                            "Task progress was not saved. Confirm the task is active and try again."
+                        }
+                        Some("resumeTask") => {
+                            "Task could not be resumed. Check its status and confirm the project revision is unchanged."
+                        }
+                        Some("setTaskStatus") => {
+                            "Task status was not changed. Review the task's current state."
+                        }
+                        Some("removeTask") => {
+                            "Task record was not removed. Confirm it still exists in this project."
+                        }
+                        Some("files" | "search" | "read") => {
+                            "Project read blocked. Confirm the local checkout is available and this project grants read access."
+                        }
+                        Some("history" | "abandonRepair") => {
+                            "Project history unavailable. Confirm this project grants read access."
+                        }
+                        Some("restore" | "baseline") => {
+                            "Could not restore this checkpoint. Confirm the original commit is still current."
+                        }
+                        Some("check") => {
+                            "Check stopped. Verify the snapshot, protected tests, local compiler and sandbox. Review again before retrying."
+                        }
+                        Some("stageTrial" | "promoteTrial" | "rollbackTrial") => {
+                            "Trial blocked. Recheck the source revision, staged artifacts and approval. The installed app is unchanged."
+                        }
+                        Some("checkpoint") => {
+                            "Checkpoint not saved. Review and run the checks again."
+                        }
+                        _ => {
+                            "Request declined. Check the commit, unique original text and file selection."
+                        }
+                    };
+                    json!({"error":message})
+                }
                 Err(_) => json!({"error":"Could not complete the request. Refresh and try again."}),
             };
             emit(
@@ -81,7 +399,10 @@ async fn run() -> Result<()> {
         } else if op == "send" {
             let id = c["id"].as_str().unwrap_or("");
             let text = c["text"].as_str().unwrap_or("");
-            if id.len() != 32
+            let remote = pin.provider().is_some();
+            if !(local_send(&c, &pin)
+                || remote && cloud::allowed(&c, &pin, &models::catalog().unwrap_or_default()))
+                || id.len() != 32
                 || !id.bytes().all(|x| x.is_ascii_hexdigit())
                 || text.trim().is_empty()
                 || text.len() > 4096
@@ -90,13 +411,16 @@ async fn run() -> Result<()> {
                 emit(json!({"op":"denied"}))?;
                 continue;
             }
-            if db.begin(g, id, text).await? {
+            if db.begin(g, id, text, &pin.attribution()).await? {
                 emit(json!({"op":"pending","id":id}))?;
-                let history = db.history(g, i64::MAX).await?;
-                let job = timeout(
-                    Duration::from_secs(180),
-                    inference::reply(g, id, text, history),
-                );
+                let job = timeout(Duration::from_secs(180), async {
+                    if remote {
+                        cloud::reply(id, text, &pin).await
+                    } else {
+                        let history = db.history(g, i64::MAX).await?;
+                        inference::reply(g, id, text, history, &pin).await
+                    }
+                });
                 tokio::pin!(job);
                 let (state, answer) = loop {
                     tokio::select! {
@@ -122,7 +446,7 @@ async fn run() -> Result<()> {
             continue;
         }
         emit(
-            json!({"op":"history","galaxy":g,"epoch":epoch,"older":before!=i64::MAX,"rows":db.history(g,before).await?}),
+            json!({"op":"history","selected":pin.value(),"galaxy":g,"epoch":epoch,"older":before!=i64::MAX,"rows":db.history(g,before).await?}),
         )?;
     }
     db.pool.close().await;

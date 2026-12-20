@@ -24,6 +24,10 @@ fn ensure(ok: bool) -> Result<()> {
         Err("access denied".into())
     }
 }
+fn has_git_metadata(root: &Path) -> bool {
+    fs::symlink_metadata(root.join(".git"))
+        .is_ok_and(|metadata| metadata.file_type().is_dir() || metadata.file_type().is_file())
+}
 fn fresh<const N: usize>() -> Result<[u8; N]> {
     let mut bytes = [0; N];
     getrandom::fill(&mut bytes).map_err(|_| "random")?;
@@ -123,9 +127,19 @@ fn open(state: &Desktop, stream: Channel<Value>) -> Result<()> {
     let token = user.session().ok_or("login")?;
     let hello = user.handshake(&state.root, token)?;
     let local = PathBuf::from(env::var_os("LOCALAPPDATA").ok_or("profile")?);
-    let desktop = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .ok_or("desktop")?;
+    let executable = env::current_exe()?;
+    let packaged = executable
+        .ancestors()
+        .nth(3)
+        .ok_or("location")?
+        .join("desktop");
+    let desktop = if executable.parent().and_then(Path::file_name) == Some("bastion".as_ref()) {
+        packaged.as_path()
+    } else {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .ok_or("desktop")?
+    };
     let mut cmd = Command::new(desktop.join("target/debug/aarvak-chat.exe"));
     cmd.env_clear()
         .current_dir(desktop)
@@ -140,22 +154,42 @@ fn open(state: &Desktop, stream: Channel<Value>) -> Result<()> {
     ] {
         cmd.env(key, env::var_os(key).ok_or("environment")?);
     }
-    let mut child = cmd
-        .env(
-            "PATH",
-            PathBuf::from(env::var_os("SystemRoot").ok_or("windows")?).join("System32"),
-        )
-        .env("AARVAK_PG", local.join("Aarvak-P0-04/pgsql/bin"))
-        .env(
-            "AARVAK_NODE",
-            local.join("Programs/Aarvak-Node/node-v26.15.0-win-x64/node.exe"),
-        )
-        .env("AARVAK_ROOT", &state.root)
-        .env("AARVAK_DESKTOP", desktop)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
+    cmd.env(
+        "PATH",
+        PathBuf::from(env::var_os("SystemRoot").ok_or("windows")?).join("System32"),
+    )
+    .env("AARVAK_PG", local.join("Aarvak-P0-04/pgsql/bin"))
+    .env(
+        "AARVAK_NODE",
+        local.join("Programs/Aarvak-Node/node-v26.15.0-win-x64/node.exe"),
+    )
+    .env("AARVAK_ROOT", &state.root)
+    .env("AARVAK_DESKTOP", desktop)
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null());
+    // An installed slot is immutable. Foundry stays bound to the launcher's
+    // development checkout, separate from the selected release.
+    let managed = local.join("Aarvak/Releases");
+    if executable.starts_with(managed.join("releases")) {
+        let root = PathBuf::from(fs::read_to_string(managed.join("checkout.path"))?);
+        if root.is_absolute()
+            && has_git_metadata(&root)
+            && root.join("desktop/shell/tauri.conf.json").is_file()
+            && root.join("AGENTS.md").is_file()
+        {
+            cmd.env("AARVAK_DEVELOPMENT_CHECKOUT", root);
+        }
+    }
+    #[cfg(test)]
+    if let Some(checkout) = env::var_os("AARVAK_TEST_CHECKOUT") {
+        cmd.env("AARVAK_DEVELOPMENT_CHECKOUT", checkout);
+    }
+    #[cfg(test)]
+    if env::var_os("AARVAK_REPAIR_HISTORY_TRIAL").is_some() {
+        cmd.env("AARVAK_TEST_SEED_REPAIR_HISTORY", "1");
+    }
+    let mut child = cmd.spawn()?;
     let output = child.stdout.take().ok_or("pipe")?;
     writeln!(child.stdin.as_mut().ok_or("pipe")?, "{}", hello.as_str())?;
     let pid = child.id();
@@ -206,7 +240,7 @@ fn chat(state: State<'_, Desktop>, frame: Value) -> Response<()> {
     let link = guard.as_mut().ok_or(())?;
     if !matches!(
         frame["op"].as_str(),
-        Some("select" | "send" | "older" | "cancel" | "library")
+        Some("select" | "models" | "choose" | "send" | "older" | "cancel" | "library")
     ) || !link.valid()
     {
         return Err(());

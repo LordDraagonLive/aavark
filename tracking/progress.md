@@ -521,3 +521,7 @@ On `master` at `ceb8529`, read-only host check for R29-A.02 and R31-B.01–02. `
 On `master` at `ceb8529`, checked R29-A.02 and R31-B.01–02 prerequisites on Windows. `wsl.exe --version`, `--status` and `--list --verbose` confirmed WSL 3.0.5.0, kernel 6.18.58.1-1, default version 2 and no registered distributions. The WSL1 warning does not establish a WSL2 failure; guest boot was not tested. PowerShell `Get-Command`, standard install path searches, uninstall registry queries, and Docker Desktop service/process checks found no Docker client or Desktop installation in the locations checked. The staged Podman 6.2.1 client under `%LOCALAPPDATA%\Aarvak-P0-06\podman` responded to `--version`; `machine list` was empty. No engine, container, or Activepieces flow was run. P0-06 and the WSL2 portion of P0-07 remain blocked; no matrix change.
 
 Podman is an alternative, not a requirement if Docker and Compose suffice for the disposable Activepieces CE test. No runtime choice was made and no host changes were made. Next safe step: confirm one runtime route, verify Linux guest boot and a container smoke test, then test Activepieces CE separately. Rollback: remove only this entry and revert its summary edit.
+
+## R26 development prototype
+
+Desktop changes cover per-Galaxy model selection, scoped Foundry reviews, project registration, task history, cloud routing and a Windows release channel. See [development handover](../docs/development-handover.md). Synthetic checks do not establish independent debugging or production readiness.

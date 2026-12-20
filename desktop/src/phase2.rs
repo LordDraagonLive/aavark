@@ -203,7 +203,13 @@ async fn demonstration() -> Result<()> {
     );
     let selected = timeout(
         Duration::from_secs(180),
-        inference::reply(here.galaxy, "fixture", &prompt, vec![]),
+        inference::reply(
+            here.galaxy,
+            "fixture",
+            &prompt,
+            vec![],
+            &crate::models::Pin::default(),
+        ),
     )
     .await??;
     assert_eq!(total(&source, &selected), Some(4300));
