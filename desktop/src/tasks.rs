@@ -1,4 +1,4 @@
-use crate::{Result, foundry, storage::Database};
+use crate::{Result, foundry, projects, storage::Database};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -138,11 +138,45 @@ pub async fn events(
         .await
 }
 
-pub async fn resume(db: &Database, project_id: &str, task_id: &str, repo: &Path) -> Result<Value> {
+pub async fn resume(
+    db: &Database,
+    project_id: &str,
+    task_id: &str,
+    repo: &Path,
+    worktree_root: &Path,
+    permissions: &Value,
+) -> Result<Value> {
     let mut task = db
         .foundry_task("development", project_id, task_id)
         .await?
         .ok_or("task not found")?;
+    let recovery = match db
+        .foundry_task_run("development", project_id, task_id)
+        .await?
+    {
+        Some(run) => {
+            Some(foundry::inspect_task_run(repo, worktree_root, &task, &run, permissions).await?)
+        }
+        None => None,
+    };
+    if !projects::granted(permissions, "read") {
+        if let Some(recovery) = recovery {
+            task["recovery"] = recovery;
+        }
+        return Ok(json!({
+            "error":"Project read permission is revoked. The task was not resumed and its worktree was not inspected.",
+            "task":task
+        }));
+    }
+    if let Some(recovery) = recovery.as_ref()
+        && recovery["permissionGranted"] == false
+    {
+        task["recovery"] = recovery.clone();
+        return Ok(json!({
+            "error":"The current grant required by this run is revoked. No approval was restored.",
+            "task":task
+        }));
+    }
     let head = foundry::git(repo, &["rev-parse", "HEAD"])
         .await?
         .trim()
@@ -169,9 +203,16 @@ pub async fn resume(db: &Database, project_id: &str, task_id: &str, repo: &Path)
             )
             .await?;
         }
+        let mut task = db
+            .foundry_task("development", project_id, task_id)
+            .await?
+            .ok_or("task not found")?;
+        if let Some(recovery) = recovery {
+            task["recovery"] = recovery;
+        }
         return Ok(json!({
             "error":"The project revision changed. This task is stale; create a new task for the current revision.",
-            "task":db.foundry_task("development", project_id, task_id).await?.ok_or("task")?
+            "task":task
         }));
     }
     if !matches!(task["status"].as_str(), Some("active" | "blocked")) {
@@ -189,6 +230,10 @@ pub async fn resume(db: &Database, project_id: &str, task_id: &str, repo: &Path)
         .foundry_task("development", project_id, task_id)
         .await?
         .ok_or("task not found")?;
+    let mut task = task;
+    if let Some(recovery) = recovery {
+        task["recovery"] = recovery;
+    }
     let events = db
         .foundry_task_events("development", project_id, task_id, None)
         .await?;

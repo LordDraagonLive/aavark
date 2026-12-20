@@ -135,6 +135,24 @@ CREATE POLICY scoped_foundry_task_checkpoints ON foundry_task_checkpoints TO aar
   USING (owner=current_setting('aarvak.owner',true) AND galaxy=current_setting('aarvak.galaxy',true))
   WITH CHECK (owner=current_setting('aarvak.owner',true) AND galaxy=current_setting('aarvak.galaxy',true));
 
+CREATE TABLE IF NOT EXISTS foundry_task_runs (
+  owner text NOT NULL,
+  galaxy text NOT NULL CHECK (galaxy='development'),
+  project_id text NOT NULL,
+  task_id text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  payload bytea NOT NULL,
+  PRIMARY KEY(owner,galaxy,project_id,task_id),
+  FOREIGN KEY(owner,galaxy,project_id,task_id)
+    REFERENCES foundry_tasks(owner,galaxy,project_id,id) ON DELETE CASCADE
+);
+GRANT SELECT, INSERT, UPDATE(payload,updated_at) ON foundry_task_runs TO aarvak_chat;
+ALTER TABLE foundry_task_runs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS scoped_foundry_task_runs ON foundry_task_runs;
+CREATE POLICY scoped_foundry_task_runs ON foundry_task_runs TO aarvak_chat
+  USING (owner=current_setting('aarvak.owner',true) AND galaxy=current_setting('aarvak.galaxy',true))
+  WITH CHECK (owner=current_setting('aarvak.owner',true) AND galaxy=current_setting('aarvak.galaxy',true));
+
 CREATE TABLE IF NOT EXISTS foundry_notes (
   owner text NOT NULL,
   galaxy text NOT NULL CHECK (galaxy='development'),

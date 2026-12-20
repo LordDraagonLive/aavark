@@ -1,5 +1,23 @@
 # Session handoff
 
+## 2026-12-21 | Rust-and-Svelte Development trial authorized
+
+Massa authorized the next disposable Bernard Development trial. Scope is one representative Rust and Svelte change in an isolated checkout: start from a failing check, propose a bounded repair, require separate edit/check approvals, run verification outside Bernard's control, and retain failure, repair, cancellation and cleanup evidence. This authorization does not grant production access, live provider calls, credentials, publishing, merge, deployment or authority to modify the running installation. The recovery slice remains uncommitted pending review; this trial must use a fresh isolated worktree or disposable fixture derived from the reviewed revision.
+
+Acceptance gate: Bernard must show the failing check, exact proposed diff, approval state, independent verifier receipt, resulting pass/fail state, cancellation behavior and preserved worktree. Any manual or Copilot intervention is recorded as a remaining gap. Next safe step: prepare the disposable Rust/Svelte fixture and verifier, then stop for review before any broader autonomy or release work.
+
+## 2026-12-20 | R26 first-assignment acceptance
+
+Massa approved the first Development handoff assignment and its disposable acceptance tests before implementation. Scope is limited to one recoverable change (R26-A.01–02, R26-B.01–02): persist a scoped run bound to accepted criteria, sources, project/task, base revision and reviewed diff; show actual worktree divergence after restart without executing. Production use, real model calls, credentials, publishing, merge and deployment are excluded. Work is isolated in `work/milestone-6.1-recovery` at accepted release `675ff30646c56e9ae33de1182f274184121397970859a62787e92cddc5a0b420`; the pre-existing master worktree and managed installation remain untouched.
+
+## 2026-12-20 | R26 first-assignment implementation complete
+
+Implemented the accepted one-change recovery slice on the isolated branch. Persisted the Development Galaxy task run encrypted and scoped to owner/project/task; bound its criteria, source references, base revision and reviewed diff; added read-only worktree recovery inspection after restart; surfaced pending step, actual diff and divergence in Foundry. Revoked grants and changed worktrees require fresh review; edit/check/checkpoint approvals remain separate. Task deletion removes its run record without deleting the worktree. Updated the Foundry README and disposable recovery runner.
+
+Changed `desktop/src/foundry.rs`, `desktop/src/storage.rs`, `desktop/src/schema.sql`, `desktop/src/tasks.rs`, `desktop/src/main.rs`, `desktop/Foundry.svelte`, `desktop/README.md`, `desktop/handover.py` and this log. Ran `cargo fmt --manifest-path desktop/Cargo.toml`; `cargo test --offline --locked --manifest-path desktop/Cargo.toml --bin aarvak-chat` passed (20 passed, 10 ignored); `python -B desktop/handover.py --recovery` passed, reproducing the baseline regression failure before validating restart, replay/revocation/cross-project denial, divergence, cancellation, worktree preservation and cleanup; `python -B tools/check.py` and `git diff --check` passed. Foundry Svelte compiled with zero warnings using the already-installed Svelte 5.61.1 compiler and the isolated source; no dependencies were installed. The original worktree's pre-existing changes remain untouched.
+
+No whole R26 matrix clause is established by this narrow assignment, so matrix statuses remain unchanged. Live model/provider access, real project data, general Rust verification capability, dependency audit, CI/release/deployment and production recovery were not tested. Rollback: stop using this branch and retain the original master installation; no change was applied to that installation. Preserve this isolated worktree for review rather than deleting it. Next safe step: Massa reviews the branch and evidence; stop before engineering-independence item 2.
+
 ## 2026-12-19 | Phase 5 demonstration closed
 
 R03.9, R04, R11-A, R20-B, R21-A/B, R26-A, R29-A, R30-A/B. [Evidence, measurements, limits and rollback](p5.md). Updated desktop/Chat.svelte, Observatory.svelte, Sky.svelte, Dashboards.svelte, trial.mjs, chat.css, build.mjs, tests and desktop README. Approved visual design at 46581e8. node desktop/build.mjs --test passed twice. The installed shell hash matched the compiled executable. Browser dashboard checks passed at three sizes. cargo fmt --check --manifest-path desktop/shell/Cargo.toml, python tools/check.py and git diff --check passed. Legacy external compatibility skipped. All dashboard data synthetic, Inbox disconnected, no native Gaming Profile enforcement or matrix changes. Next owner walkthrough and R32 voice readiness review.

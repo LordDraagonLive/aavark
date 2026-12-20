@@ -67,12 +67,13 @@
       if(r.error){
         if(action==='resumeTask'&&r.task){
           updateTask(r.task)
+          viewingTaskId=r.task.id
           if(r.task.id===activeTaskId){
             activeTaskId=''
             clearProject()
           }
         }
-        status=r.error;return
+        status=r.error+(action==='apply'&&r.directory?' Preserved worktree: '+r.directory:'');return
       }
       status=''
       if(action==='projects'){
@@ -244,7 +245,7 @@
   </details>
   <section class="task-manager" data-task-manager>
     <h2>Persistent development tasks</h2>
-    <p>Task plans and progress are saved for this project. Resume rechecks the committed revision and restores only the saved plan and progress. Source worktrees and Foundry checkpoints remain separate.</p>
+    <p>Task plans and progress are saved for this project. Resume reports the saved run and inspects its worktree without running checks or restoring approvals.</p>
     <button disabled={blocked||projectLoading||taskLoading} onclick={loadProjectTasks}>Refresh task history</button>
     {#if taskLoading}<p>Loading task history...</p>{:else}
       <details>
@@ -273,6 +274,30 @@
           <p>{task.plan}</p>
           <p>Base revision: <code>{task.baseHead}</code>{#if task.currentHead}<br/>Current revision: <code>{task.currentHead}</code>{/if}</p>
           {#if task.progress}<h4>Saved progress</h4><pre>{task.progress}</pre>{/if}
+          {#if task.recovery}
+            <section data-run-recovery>
+              <h4>Recoverable run {task.recovery.runId}</h4>
+              <p>Phase: {task.recovery.phase} · pending step: {task.recovery.pendingStep||'none'} · approval restored: no</p>
+              <p>Worktree state: {task.recovery.worktreeState}</p>
+              {#if task.recovery.worktree}<p>Preserved worktree: <code>{task.recovery.worktree}</code></p>{/if}
+              {#if task.recovery.baseHead}<p>Run base: <code>{task.recovery.baseHead}</code> · project HEAD: <code>{task.recovery.currentHead}</code></p>{/if}
+              {#if task.recovery.reason}<p role="status">{task.recovery.reason}</p>{/if}
+              {#if task.recovery.permissionGranted===false}<p>Required project permission is unavailable. No action was performed.</p>{/if}
+              {#if task.recovery.requiresFreshReview}<p>Fresh review is required before continuing. Existing edits remain untouched.</p>{/if}
+              {#if task.recovery.acceptedCriteria}<h5>Accepted criteria</h5><pre>{task.recovery.acceptedCriteria}</pre>{/if}
+              {#if task.recovery.sourceReferences?.length}
+                <h5>Bound source references</h5>
+                {#each task.recovery.sourceReferences as reference}<pre>{reference.path}:{reference.line}<br/>{reference.text}</pre>{/each}
+              {/if}
+              {#if task.recovery.reviewedEdits?.length}
+                <h5>Reviewed edits</h5>
+                {#each task.recovery.reviewedEdits as edit}<pre>{edit.file}:{edit.line}<br/>Before: {edit.from}<br/>After: {edit.to}</pre>{/each}
+              {/if}
+              {#if task.recovery.actualDiff}
+                <h5>Actual worktree diff</h5><pre>{task.recovery.actualDiff}</pre>
+              {/if}
+            </section>
+          {/if}
           <button disabled={blocked} onclick={()=>viewTaskEvents(task.id)}>View task history</button>
           {#if ['active','blocked'].includes(task.status)}
             <button disabled={blocked} onclick={()=>run('resumeTask',{taskId:task.id})}>Open or resume</button>
@@ -284,7 +309,7 @@
             <button disabled={blocked} onclick={()=>run('setTaskStatus',{taskId:task.id,status:'completed'})}>Mark complete</button>
             <button disabled={blocked} onclick={()=>run('setTaskStatus',{taskId:task.id,status:'cancelled'})}>Cancel task</button>
           {/if}
-          <button disabled={blocked} onclick={()=>{if(window.confirm('Remove this task record and its activity history? Saved task checkpoints and all worktrees will remain untouched.'))run('removeTask',{taskId:task.id})}}>Remove task record</button>
+          <button disabled={blocked} onclick={()=>{if(window.confirm('Remove this task, its activity and recovery record? Saved progress checkpoints remain. Existing worktrees stay on disk; record their paths before removing the task.'))run('removeTask',{taskId:task.id})}}>Remove task record</button>
         </details>
       {:else}<p>No development tasks have been saved for this project.</p>{/each}
       {#if tasksBefore}<button disabled={blocked} onclick={()=>run('tasks',{before:tasksBefore})}>Load older tasks</button>{/if}
@@ -397,7 +422,7 @@
     {#each edits as edit,i}
       <p>{edit.file} <button disabled={blocked} onclick={()=>{edits=edits.filter((_,j)=>i!==j);invalidate()}}>Remove edit</button></p>
     {/each}
-    <button disabled={blocked||!goal.trim()||!confirmed||!edits.length||edits.length>8} onclick={()=>run('preview',{head,goal,confirmed,edits})}>Review change set ({edits.length}/8)</button>
+    <button disabled={blocked||!goal.trim()||!confirmed||!edits.length||edits.length>8||(activeTaskId&&!refs.length)} onclick={()=>run('preview',{head,goal,confirmed,refs,edits})}>Review change set ({edits.length}/8)</button>
   {/if}
   {#if preview}
     <h2>Review {preview.head.slice(0,10)}</h2>
