@@ -150,8 +150,11 @@
         newTaskTitle='';newTaskPlan=''
         await loadProjectTasks()
       }
-      if(action==='setProjectPermissions')
+      if(action==='setProjectPermissions'){
         projects=projects.map(project=>project.id===r.project.id?r.project:project)
+        clearProject()
+        status='Project permissions changed. Pending edits and check approvals were cleared.'
+      }
       if(action==='files'){files=r.files;if(!file)file=files[0]}
       if(action==='history'){records=r.records;attempts=r.attempts;showHistory=true}
       if(action==='abandonRepair'){
@@ -397,11 +400,23 @@
     {#each edits as edit,i}
       <p>{edit.file} <button disabled={blocked} onclick={()=>{edits=edits.filter((_,j)=>i!==j);invalidate()}}>Remove edit</button></p>
     {/each}
-    <button disabled={blocked||!goal.trim()||!confirmed||!edits.length||edits.length>8} onclick={()=>run('preview',{head,goal,confirmed,edits})}>Review change set ({edits.length}/8)</button>
+    <button disabled={blocked||!goal.trim()||!confirmed||!edits.length||edits.length>8} onclick={()=>run('preview',{head,goal,confirmed,edits,references:refs})}>Review change set ({edits.length}/8)</button>
   {/if}
   {#if preview}
     <h2>Review {preview.head.slice(0,10)}</h2>
+    <section data-pending-step="edit-approval" aria-live="polite">
+      <strong>Pending step: edit approval</strong>
+      <p>Waiting reason: the reviewed diff stays unapplied until you approve this exact change set.</p>
+    </section>
     <p>{preview.goal}</p>
+    <h3>Base revision</h3><code>{preview.head}</code>
+    {#if preview.references?.length}
+      <h3>Reviewed references</h3>
+      {#each preview.references as reference}<p>{reference.path}:{reference.line} · {reference.text}</p>{/each}
+    {/if}
+    <h3>Exact proposed diff</h3>
+    <pre data-reviewed-diff>{preview.diff}</pre>
+    <p>Diff receipt: <code>{preview.diffDigest}</code></p>
     {#if preview.diagnostic}<p>Repair by {preview.model} for {preview.diagnostic.file} &middot; {preview.diagnostic.reason}</p>{/if}
     {#if preview.baseline}<p>Recreate the original files in a new worktree. Existing worktrees and the installed release remain untouched.</p>{/if}
     {#each preview.edits as edit}
@@ -417,17 +432,62 @@
   {/if}
   {#if applied}
     <p>Candidate worktree <code>{applied.directory}</code>. Record its location before leaving.</p>
+    <h3>Reviewed criteria</h3><p>{applied.review.goal}</p>
+    <p>Base revision: <code>{applied.review.head}</code></p>
+    {#if applied.review.references?.length}
+      <h3>Reviewed references</h3>
+      {#each applied.review.references as reference}<p>{reference.path}:{reference.line} · {reference.text}</p>{/each}
+    {/if}
+    <h3>Exact approved diff</h3>
+    <pre data-reviewed-diff>{applied.review.diff}</pre>
+    <p>Diff receipt: <code>{applied.review.diffDigest}</code></p>
     <p>Checks cover Git whitespace, changed Svelte components, JavaScript syntax and the optional Foundry text assertion. The change_limits.rs predicate runs fixed boundary tests. The Phase 4 scheduler and report modules run a complete offline Cargo build and test suite inside Windows AppContainer. Other Rust files get whitespace checks only.</p>
+    {#if applied.review.edits.some(e=>e.file.startsWith('desktop/trial-fixture/'))}
+      <p>The disposable trial runs fixed Cargo acceptance tests in Windows AppContainer and compiles the changed Svelte component in Node permission mode. The verifiers do not contact providers or execute the installed application.</p>
+    {/if}
     {#if applied.review.edits.some(e=>e.file.startsWith('experiments/p4-probe/'))}
       <p>Approving runs the edited synthetic crate in a temporary profile. The manifest, lockfile, test sections and unedited modules come from the reviewed build. Keep secrets out.</p>
     {/if}
     {#if applied.review.edits.some(e=>e.file==='experiments/p3-connectors/src/lib.rs')}
       <p>Approving runs the fixed Phase 3 crate with its pinned offline dependencies and tests inside Windows AppContainer. Its sources, lockfile and vendored inputs are read-only to the worker. This does not allow arbitrary crates or dependencies.</p>
     {/if}
-    {#if applied.check}<button disabled={blocked} onclick={()=>run('check',{token:applied.check})}>Approve candidate checks</button>{/if}
-    {#if report?.ok}<p>{report.compiled} compiled or parsed &middot; {report.asserted} text assertions &middot; {report.native||0} native boundary cases</p>
+    {#if applied.check}
+      <section data-pending-step="check-approval" aria-live="polite">
+        <strong>Pending step: independent check approval</strong>
+        <p>Waiting reason: no verifier runs until you separately approve checks for this worktree and reviewed diff.</p>
+      </section>
+      <button disabled={blocked} onclick={()=>run('check',{token:applied.check})}>Approve candidate checks</button>
+    {/if}
+    {#if report?.ok && !report.verifiers}<p>{report.compiled} compiled or parsed &middot; {report.asserted} text assertions &middot; {report.native||0} native boundary cases</p>
       {#if report.crateTests}<p data-cargo>Offline Cargo build passed. {report.crateTests} tests passed in AppContainer.</p>{/if}
       {#if report.dependencyTests}<p data-dependency>Offline dependency-backed Cargo build passed. {report.dependencyTests} tests passed across {report.dependencyPackages} pinned packages in AppContainer.</p>{/if}
+    {/if}
+    {#if report}
+      <h3>Verification receipt</h3>
+      <p>Base revision: <code>{report.baseRevision}</code><br/>Exact diff digest: <code>{report.diffDigest}</code></p>
+      {#each report.verifiers||[] as verifier}
+        <details data-verifier={verifier.name}>
+          <summary>{verifier.state} · {verifier.name}</summary>
+          <p>Command: <code>{verifier.command}</code></p>
+          <p>{verifier.output}</p>
+          {#if verifier.tests}<p>{verifier.tests} Rust tests passed.</p>{/if}
+          {#if verifier.compiled}<p>{verifier.compiled} Svelte component(s) compiled; {verifier.warnings} warnings.</p>{/if}
+        </details>
+      {/each}
+      <h3>Failures</h3>
+      {#each report.failures||[] as failure}
+        <p data-verifier-failure>{failure.verifier}: {failure.reason}</p>
+      {:else}<p>No verifier failures.</p>{/each}
+      {#if report.baselineFailures?.length}
+        <h3>Initial baseline failures</h3>
+        {#each report.baselineFailures as failure}
+          <p data-baseline-failure>{failure.check}: {failure.result} · {failure.evidence}</p>
+        {/each}
+      {/if}
+      <h3>Skipped checks</h3>
+      {#each report.skipped||[] as skipped}
+        <p data-skipped-check>{skipped.name}: {skipped.reason}</p>
+      {:else}<p>No checks were skipped.</p>{/each}
     {/if}
     {#if applied.repair}
       <p>Send the goal, original excerpt, selected references and up to three failed replacements with diagnostics to {selected?.name} locally. Review the result before applying it.</p>

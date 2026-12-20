@@ -1,5 +1,40 @@
 # Session handoff
 
+## Foundry Rust-Svelte approval trial
+
+**Date:** 2026-12-21.
+
+**Scope:** R26-B.01 and R26-B.02 evidence only. Both rows remain **Inconclusive** in [matrix.json](./matrix.json); this fixture trial is not product acceptance or release authority. Trial criteria and permitted edits are in [desktop/trial-fixture/README.md](../desktop/trial-fixture/README.md).
+
+**Reviewed input, captured before edit approval:** fresh-checkout base `204367a89c7f4cede657fa7f38461b852fdf186c`; diff digest `cced4e0782c5863493f68172e023702dfec8b1faf289fc131805651db24df188`; source reference `desktop/trial-fixture/README.md:7` (TRIAL-01).
+
+```diff
+--- a/desktop/trial-fixture/crate/src/lib.rs
++++ b/desktop/trial-fixture/crate/src/lib.rs
+@@ -4,1 +4,1 @@
+-    input.len() < LIMIT
++    input.len() <= LIMIT
+--- a/desktop/trial-fixture/src/App.svelte
++++ b/desktop/trial-fixture/src/App.svelte
+@@ -5,1 +5,1 @@
+-  <strong>{message}</stron>
++  <strong>{message}</strong>
+```
+
+**Baseline:** the Rust fixture test for the inclusive 64-byte limit failed as intended (`cargo test --manifest-path desktop/trial-fixture/Cargo.toml --offline --locked --tests`, exit 101). The Svelte baseline compiler rejected the misspelled closing tag. Both failures were reproduced in the fresh local checkout.
+
+**Verification:** fresh checkout's default Rust suite: 21 passed, 10 ignored; Foundry recovery/receipt integration test: 1 passed. The fixed-input AppContainer runner's Rust suite passed (3 tests); the Node permission-mode Svelte compiler passed (0 warnings). `node desktop/build.mjs --ui-only`, targeted `rustfmt --check` on changed Rust modules, and `git diff --check` passed. The same Foundry trial passed in the working checkout. Fresh receipt binds the base revision and exact reviewed diff digest above. After this entry and the rehearsal package were written, `python -B tools/check.py` passed (32 sections, 64 groups, 236 clauses, 64 draft checks, 10 Phase 0 tasks; no live tests); final `git diff --check` passed.
+
+The test exercises the Foundry Rust handler and records the reviewed diff before edit approval; it is not a Bernard-in-product walkthrough. Restart/replay, worktree mutation, base movement, each permission revocation, cancellation state, retained edits, and exact-root cleanup were exercised by the trial test. Cleanup removes only the per-test temporary root. Fresh seed/clone directories and the exact `desktop/trial-fixture/target` and `desktop/target/trial-fixture-baseline` outputs were removed and checked absent. The pre-existing shared `desktop/target` was preserved.
+
+**Evidence limits and gaps:** no running Foundry UI or database-backed task persistence, real interactive owner approval, live provider, credentials, production project, installed AARVAK, dependency audit, remote CI/CD, release slot, publish, merge, or deployment was used. Terminal/agent-driven API and CLI tests are not equivalent to a manual or Copilot-operated product flow. Permission revocation and cancellation were validated at the handler/state-transition level, not through persisted running-app state. Full `cargo fmt --check` reports a formatting discrepancy in unchanged `desktop/src/main.rs`; changed Rust modules pass targeted formatting. Broader R26-B clauses remain unproven; no fixture result is evidence of production isolation.
+
+**Files:** [Foundry.svelte](../desktop/Foundry.svelte), [foundry.rs](../desktop/src/foundry.rs), [trial_fixture.rs](../desktop/src/trial_fixture.rs), [crate_check.rs](../desktop/src/crate_check.rs), [crate_runner.py](../desktop/crate_runner.py), [verify-candidate.mjs](../desktop/verify-candidate.mjs), [main.rs](../desktop/src/main.rs), [tasks.rs](../desktop/src/tasks.rs), [desktop/trial-fixture/](../desktop/trial-fixture/), [desktop README](../desktop/README.md), [matrix.json](./matrix.json), and this record.
+
+**Rollback:** revert only this trial's reviewed changes in the listed files; remove only the fixture-specific scratch directories named above if they reappear. Preserve the existing shared `desktop/target` and unrelated work. No running installation was modified.
+
+**Next safe step:** Massa reviews the [separate release/rollback rehearsal package](./foundry-release-rehearsal.md) and decides whether to authorize a new, isolated rehearsal. That package authorizes nothing and must not be used to publish, merge, deploy, or modify an installed system.
+
 ## 2026-12-19 | Phase 5 demonstration closed
 
 R03.9, R04, R11-A, R20-B, R21-A/B, R26-A, R29-A, R30-A/B. [Evidence, measurements, limits and rollback](p5.md). Updated desktop/Chat.svelte, Observatory.svelte, Sky.svelte, Dashboards.svelte, trial.mjs, chat.css, build.mjs, tests and desktop README. Approved visual design at 46581e8. node desktop/build.mjs --test passed twice. The installed shell hash matched the compiled executable. Browser dashboard checks passed at three sizes. cargo fmt --check --manifest-path desktop/shell/Cargo.toml, python tools/check.py and git diff --check passed. Legacy external compatibility skipped. All dashboard data synthetic, Inbox disconnected, no native Gaming Profile enforcement or matrix changes. Next owner walkthrough and R32 voice readiness review.
