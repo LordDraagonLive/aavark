@@ -618,6 +618,8 @@ Installed `cargo-audit` v0.23.0 locally and ran `cargo audit --file desktop/Carg
 
 Post-CI changes, the full locked Rust suite passed again (22 passed, 11 intentionally ignored), the database-backed recovery handover passed, and the Rust/Svelte trial passed with a new receipt (`rust=Passed(3)`, `svelte=Passed(1)`). The working branch remains clean and synchronized.
 
+Phase-close assumptions are recorded in [bernard-development-task-contract.md](bernard-development-task-contract.md): local/fresh-checkout evidence substitutes for the unavailable interactive walkthrough during engineering preparation; local audit and workflow definition substitute for pending remote CI; no release/rollback rehearsal is claimed; and automatic execution remains disabled. These assumptions require Massa's review before any release decision.
+
 Desktop changes cover per-Galaxy model selection, scoped Foundry reviews, project registration, task history, cloud routing and a Windows release channel. See [development handover](../docs/development-handover.md). Synthetic checks do not establish independent debugging or production readiness.
 
 R06-A.01 / R07-A.04: add FreeLLMAPI as an optional loopback connector for Public chat. Only the current message and fixed instruction are sent. Existing configuration and provider keys remain outside the release. Verified the desktop build, synthetic successful reply and rate-limit handling, and live Google and Groq responses. Cold start from a stopped router on the owner PC remains unverified. No production readiness or matrix claim. Next: verify cold selection after update. Rollback: select the prior model or use the Windows recovery launcher; retain router state.

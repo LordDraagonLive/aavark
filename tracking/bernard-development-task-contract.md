@@ -26,3 +26,14 @@ Automatic progression is a separate, owner-approved change. It may schedule only
 - [ ] Release/rollback rehearsal is separately authorized and remains outside this contract.
 
 This contract does not claim that Bernard currently develops autonomously. The current implementation is the safe supervised foundation for that future work.
+
+## Phase-close assumptions for owner review
+
+To close this prototype phase without waiting on external infrastructure, the following assumptions are recorded:
+
+- The passing disposable handover and fresh-checkout build are accepted as the local substitute for an interactive UI walkthrough. The owner must still click through the real UI before release.
+- The local `cargo-audit` result and the committed PR workflow definition are accepted as dependency/CI preparation evidence. A GitHub-hosted run remains the release gate.
+- No release or rollback rehearsal is considered executed. The rehearsal package remains documentation-only and requires a separate owner authorization.
+- Automatic execution is not silently enabled. The explicit Start Bernard control is the accepted current behavior; autonomous scheduling remains a follow-up phase and cannot be inferred from these tests.
+
+These assumptions close the engineering preparation phase, not the release gate.
