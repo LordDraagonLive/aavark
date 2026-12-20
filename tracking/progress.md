@@ -608,6 +608,8 @@ Follow-up verification updated the Foundry persistence scenario to assert the ne
 
 The accepted Bernard development-task contract is recorded in [bernard-development-task-contract.md](bernard-development-task-contract.md). It defines the current explicit-start boundary and the separate gates required before any automatic runner can be enabled. This is a decision and acceptance plan, not a claim of autonomous development readiness.
 
+The disposable recovery handover was rerun after the lifecycle change. Its first run exposed an outdated fixture assumption (`task is not active`); the fixture now explicitly starts Bernard before creating an active recoverable run. The corrected `python -B desktop/handover.py --recovery` passed, including restart persistence, denied replay/revocation/cross-project access, divergence reporting and cancelled-worktree preservation.
+
 Desktop changes cover per-Galaxy model selection, scoped Foundry reviews, project registration, task history, cloud routing and a Windows release channel. See [development handover](../docs/development-handover.md). Synthetic checks do not establish independent debugging or production readiness.
 
 R06-A.01 / R07-A.04: add FreeLLMAPI as an optional loopback connector for Public chat. Only the current message and fixed instruction are sent. Existing configuration and provider keys remain outside the release. Verified the desktop build, synthetic successful reply and rate-limit handling, and live Google and Groq responses. Cold start from a stopped router on the owner PC remains unverified. No production readiness or matrix claim. Next: verify cold selection after update. Rollback: select the prior model or use the Windows recovery launcher; retain router state.

@@ -2254,6 +2254,7 @@ mod tests {
         .await?["task"]
             .clone();
         let task_id = task["id"].as_str().ok_or("task id")?.to_owned();
+        tasks::start(&db, &project_id, &task_id).await?;
         tasks::progress(
             &db,
             &project_id,
