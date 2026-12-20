@@ -1,5 +1,11 @@
 # Session handoff
 
+## 2026-12-21 | Recovery and trial verification closeout
+
+On the single active branch `work/milestone-6.1-recovery`, reran the database-backed recovery test with `python -B desktop/handover.py --recovery`: the synthetic restart, replay/revocation, cross-project denial, divergence and cancelled-worktree checks passed. Reran `foundry_trial_recovery_and_receipts` with the declared `AARVAK_DESKTOP` and `AARVAK_NODE` environment: Rust 3-test and Svelte 1-component verifiers passed, with baseline failures and skipped dependency-audit/remote-CI/release checks recorded. Reran the full Rust suite with Windows `TEMP`/`TMP` pointed at `%LOCALAPPDATA%\\Temp`: 22 passed, 0 failed, 11 ignored. The earlier MSVC linker 1181 failure was reproduced only under the Agent Host sandbox temp path and did not recur under the intended Windows temp path. `python -B tools/check.py` and `git diff --check` passed.
+
+Limits remain: no manual Foundry UI walkthrough, no live provider or credentials, no production project or installed AARVAK, no dependency audit, remote CI/CD, publish, merge, deployment or release/rollback rehearsal. Next safe step is an owner-visible Foundry UI walkthrough and fresh-checkout rerun before opening the single replacement PR.
+
 ## 2026-12-21 | Rust-and-Svelte Development trial authorized
 
 Massa authorized the next disposable Bernard Development trial. Scope is one representative Rust and Svelte change in an isolated checkout: start from a failing check, propose a bounded repair, require separate edit/check approvals, run verification outside Bernard's control, and retain failure, repair, cancellation and cleanup evidence. This authorization does not grant production access, live provider calls, credentials, publishing, merge, deployment or authority to modify the running installation. The recovery slice remains uncommitted pending review; this trial must use a fresh isolated worktree or disposable fixture derived from the reviewed revision.
