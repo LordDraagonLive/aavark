@@ -227,6 +227,12 @@ def check(files):
 
 DEPENDENCY_FILES={"Cargo.toml","Cargo.lock","src/lib.rs","src/dispatch.rs",
                   "src/source.rs","src/tests.rs","src/bin/ce_gate.rs"}
+TRIAL_FIXTURE_FILES={"Cargo.toml","Cargo.lock","src/lib.rs","tests/acceptance.rs"}
+TRIAL_FIXTURE_TESTS=(
+    "accepts_values_below_the_limit",
+    "accepts_the_inclusive_limit",
+    "rejects_values_above_the_limit",
+)
 DEPENDENCY_TESTS=(
     "tests::overlap_and_two_sided_discrepancies",
     "tests::wrong_unit_or_warehouse_is_not_converted",
@@ -434,6 +440,30 @@ def check_dependency(files):
             return code,out,dependencies
     return run(cargo)
 
+def check_trial_fixture(files):
+    if not isinstance(files,dict) or set(files)!=TRIAL_FIXTURE_FILES or any(
+        not isinstance(value,str) or len(value.encode())>131072 for value in files.values()
+    ):
+        raise ValueError("unexpected trial fixture contents")
+    def cargo(base,work,private,invoke):
+        probe(base,work,private,invoke)
+        project=base/"trial_fixture"
+        project.mkdir()
+        for name,text in files.items():
+            path=project.joinpath(*PurePosixPath(name).parts)
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text(text,encoding="utf8",newline="\n")
+        before=snapshot(project)
+        target=work/"target"
+        command=[base/"bin/cargo.exe","test","--tests","--offline","--locked",
+                 "--manifest-path",project/"Cargo.toml","--target-dir",target,
+                 "--color","never","--","--test-threads=1"]
+        code,out=invoke(command,60)
+        if snapshot(project)!=before or private.read_text(encoding="utf8")!="fixture":
+            raise RuntimeError("trial fixture source or host canary changed")
+        return code,out
+    return run(cargo)
+
 def dependency_verdict(code,out,dependencies):
     if code==0:
         summaries=re.findall(r"test result: ok\. (\d+) passed; 0 failed",out)
@@ -449,6 +479,22 @@ def dependency_verdict(code,out,dependencies):
         return dict(ok=False,file="experiments/p3-connectors/src/lib.rs",
                     line=int(match[2]),reason="Rust compilation failed")
     raise RuntimeError("Cargo did not complete the fixed dependency-backed tests")
+
+def trial_fixture_verdict(code,out):
+    passed=all(f"test {name} ... ok" in out for name in TRIAL_FIXTURE_TESTS)
+    if code==0 and passed and "test result: ok. 3 passed; 0 failed" in out:
+        return dict(ok=True,tests=3,
+                    output="PASS 3 fixed acceptance tests; AppContainer denied host files and loopback")
+    failed=[name for name in TRIAL_FIXTURE_TESTS
+            if f"test {name} ... FAILED" in out]
+    if failed:
+        return dict(ok=False,file="desktop/trial-fixture/src/lib.rs",line=0,
+                    reason="Failed Rust acceptance tests: "+", ".join(failed),
+                    output="Rust acceptance test failure recorded; raw output withheld")
+    if re.search(r'-->.*src[\\/]lib\.rs:\d{1,6}:',out):
+        return dict(ok=False,file="desktop/trial-fixture/src/lib.rs",line=0,
+                    reason="Rust compilation failed",output="Compiler diagnostic recorded; raw output withheld")
+    raise RuntimeError("Cargo did not complete all fixed trial fixture tests")
 
 EXPECTED=("delegation::check_scheduler","delegation::deny_over_capacity","report::tests::detect_wrong_total_and_equal_total_wrong_attribution","report::tests::reject_wider_or_different_access_and_code")
 
@@ -475,6 +521,9 @@ if __name__=="__main__":
         if isinstance(source,dict) and source.get("kind")=="dependency":
             code,out,dependencies=check_dependency(source.get("files"))
             print(json.dumps(dependency_verdict(code,out,dependencies)))
+        elif isinstance(source,dict) and source.get("kind")=="trial_fixture":
+            code,out=check_trial_fixture(source.get("files"))
+            print(json.dumps(trial_fixture_verdict(code,out)))
         else:
             print(json.dumps(verdict(*check(source))))
     else:

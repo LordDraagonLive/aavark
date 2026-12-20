@@ -26,8 +26,8 @@ try {
       asserted++
     }
   }
-  console.log(JSON.stringify({ok:true,compiled,asserted}))
+  console.log(JSON.stringify({ok:true,compiled,asserted,warnings:0}))
 }catch(e){
   console.log(JSON.stringify({ok:false,file:current,line:e.start?.line||0,
-    reason:e.message==='assertion'?'Expected text absent':'Compile or syntax check failed'}))
+    warnings:0,reason:e.message==='assertion'?'Expected text absent':'Compile or syntax check failed'}))
 }

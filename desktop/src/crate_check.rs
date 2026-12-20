@@ -114,6 +114,22 @@ pub async fn check(entries: &[(String, String)]) -> Result<Value> {
     run_isolated(inputs(entries)?, include_str!("../crate_runner.py")).await
 }
 
+pub async fn check_trial_fixture(source: &str) -> Result<Value> {
+    if source.len() > 131072 {
+        return Err("trial fixture source size".into());
+    }
+    let files = json!({
+        "kind":"trial_fixture",
+        "files":{
+            "Cargo.toml":include_str!("../trial-fixture/Cargo.toml"),
+            "Cargo.lock":include_str!("../trial-fixture/Cargo.lock"),
+            "src/lib.rs":source,
+            "tests/acceptance.rs":include_str!("../trial-fixture/tests/acceptance.rs")
+        }
+    });
+    run_isolated(files, include_str!("../crate_runner.py")).await
+}
+
 async fn run_isolated(files: Value, runner: &'static str) -> Result<Value> {
     let input = serde_json::to_vec(&files)?;
     if input.len() > 1048576 {

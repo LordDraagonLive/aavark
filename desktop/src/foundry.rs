@@ -274,6 +274,47 @@ struct Change {
     record: Value,
 }
 
+fn review_diff(edits: &[Value]) -> String {
+    let mut diff = String::new();
+    for edit in edits {
+        let file = edit["file"].as_str().unwrap_or("");
+        let from = edit["from"].as_str().unwrap_or("");
+        let to = edit["to"].as_str().unwrap_or("");
+        let line = edit["line"].as_u64().unwrap_or(1);
+        let old_lines = from.lines().count().max(1);
+        let new_lines = to.lines().count().max(1);
+        diff.push_str(&format!(
+            "--- a/{file}\n+++ b/{file}\n@@ -{line},{old_lines} +{line},{new_lines} @@\n"
+        ));
+        append_diff_lines(&mut diff, '-', from);
+        append_diff_lines(&mut diff, '+', to);
+    }
+    diff
+}
+
+fn append_diff_lines(diff: &mut String, prefix: char, text: &str) {
+    for line in text.split_inclusive('\n') {
+        diff.push(prefix);
+        diff.push_str(line);
+        if !line.ends_with('\n') {
+            diff.push('\n');
+        }
+    }
+    if text.is_empty() {
+        diff.push(prefix);
+        diff.push('\n');
+    }
+}
+
+fn diff_digest(head: &str, diff: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut digest = Sha256::new();
+    digest.update(head.as_bytes());
+    digest.update([0]);
+    digest.update(diff.as_bytes());
+    format!("{:x}", digest.finalize())
+}
+
 fn goals(c: &Value) -> Result<&str> {
     c["goal"]
         .as_str()
@@ -331,18 +372,39 @@ async fn prepare(repo: &Path, c: &Value) -> Result<Change> {
         reviewed.push(json!({"file":file,"line":line,"from":from,"to":to}));
         entries.push((file.into(), after));
     }
+    let references = checked_refs(
+        repo,
+        &head,
+        c["references"].as_array().map(Vec::as_slice).unwrap_or(&[]),
+    )
+    .await?;
+    let is_trial_fixture = trial_fixture::validate_edit_paths(&entries)?;
+    if is_trial_fixture
+        && !references.iter().any(|reference| {
+            reference["path"] == trial_fixture::README
+                && reference["text"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("TRIAL-01"))
+        })
+    {
+        return Err("trial fixture requires the TRIAL-01 source reference".into());
+    }
+    let mut record = json!({
+        "head":head,
+        "goal":goal,
+        "edits":reviewed,
+        "references":references,
+        "projectId":c["projectId"],
+        "taskId":c["taskId"]
+    });
+    let diff = review_diff(record["edits"].as_array().ok_or("edits")?);
+    record["diff"] = json!(diff);
+    record["diffDigest"] = json!(diff_digest(&head, &diff));
     Ok(Change {
         token: nonce(),
         head: head.clone(),
         entries,
-        record: json!({
-            "head":head,
-            "goal":goal,
-            "edits":reviewed,
-            "references":references,
-            "projectId":c["projectId"],
-            "taskId":c["taskId"]
-        }),
+        record,
     })
 }
 
@@ -771,6 +833,9 @@ impl Foundry {
             if c["token"] != item.token {
                 return Err("expired".into());
             }
+            if git(repo, &["rev-parse", "HEAD"]).await?.trim() != item.head {
+                return Err("changed".into());
+            }
             verify(&dir, root, &item).await?;
             let mut args = vec![
                 "diff",
@@ -783,7 +848,12 @@ impl Foundry {
             args.extend(item.entries.iter().map(|(f, _)| f.as_str()));
             git(&dir, &args).await?;
             let mut outcome =
-                if item.entries.iter().any(|(f, _)| {
+                if trial_fixture::is_trial_batch(&item.entries) {
+                    trial_fixture::validate_base(repo, &item.head).await?;
+                    let rust = trial_fixture::check(&item.entries).await?;
+                    let svelte = compile_check(&item).await?;
+                    trial_fixture::report(&item.record, rust, svelte)
+                } else if item.entries.iter().any(|(f, _)| {
                     f.ends_with(".svelte") || f.ends_with(".mjs") || f.ends_with(".json")
                 }) {
                     compile_check(&item).await?
@@ -827,6 +897,8 @@ impl Foundry {
                     outcome = result;
                 }
             }
+            outcome["baseRevision"] = json!(item.head);
+            outcome["diffDigest"] = item.record["diffDigest"].clone();
             if outcome["ok"] != true {
                 let token = nonce();
                 self.failed = Some((token.clone(), item.record, outcome.clone()));
@@ -1233,6 +1305,9 @@ impl Foundry {
                 if c["token"] != item.token {
                     return Err("expired".into());
                 }
+                if git(repo, &["rev-parse", "HEAD"]).await?.trim() != item.head {
+                    return Err("changed".into());
+                }
                 verify(&dir, root, &item).await?;
                 if item.record["baseline"] == true {
                     return Err("baseline".into());
@@ -1448,7 +1523,7 @@ impl Foundry {
                         "check" => Some(json!({
                             "kind":if completed["passed"] == true {"check_passed"} else {"check_failed"},
                             "text":"Owner-approved candidate check finished.",
-                            "report":{"file":completed["report"]["file"],"line":completed["report"]["line"],"reason":completed["report"]["reason"]}
+                            "report":result["report"]
                         })),
                         _ => None,
                     };

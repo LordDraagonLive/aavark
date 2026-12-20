@@ -129,6 +129,32 @@ Run `python -B desktop/candidate.py --dependency` from a reviewed commit to buil
 
 This is evidence for one pinned crate and its currently cached dependencies, not arbitrary manifests, arbitrary build scripts or dependency auditing. AppContainer is not a hostile-code guarantee and no disk quota is enforced. No desktop release, live data or production deployment is part of this trial.
 
+### Rust and Svelte Foundry approval trial
+
+`trial-fixture` is a disposable project with an intentionally failing inclusive-boundary Rust test and invalid Svelte markup. The harness seeds a fresh temporary Git baseline from it. The fixed manifest, lockfile, acceptance tests and criteria document are protected; only `src/lib.rs` and `TrialCard.svelte` can be edited in this exercise. A required TRIAL-01 source reference, separate edit/check approvals and a digest bound to the committed base revision are recorded before verification.
+
+Run the baseline Rust check from the repository root. Exit 101 is expected:
+
+```powershell
+cargo test --offline --locked --target-dir desktop\target\trial-fixture-baseline --manifest-path desktop\trial-fixture\Cargo.toml
+```
+
+The Svelte baseline can be confirmed from `desktop` with Node and the installed local Svelte compiler:
+
+```powershell
+node --input-type=module -e "import {compile} from 'svelte/compiler'; import {readFileSync} from 'node:fs'; import {join} from 'node:path'; try { compile(readFileSync(join('trial-fixture','TrialCard.svelte'),'utf8'),{filename:'TrialCard.svelte'}) } catch(error) { console.log(error.message) }"
+```
+
+Run the Foundry API rehearsal from the repository root. It creates a fresh temporary Git baseline, records the reviewed diff before applying it, runs Rust tests in Windows AppContainer and Svelte compilation in Node permission mode, then exercises replay, restart, worktree mutation, base movement, permission checks, cancellation-state recovery and bounded cleanup. It does not launch AARVAK, contact providers or need credentials.
+
+```powershell
+$env:AARVAK_DESKTOP = (Resolve-Path desktop).Path
+$env:AARVAK_NODE = (Get-Command node).Source
+cargo test --offline --locked --manifest-path desktop\Cargo.toml --bin aarvak-chat foundry_trial_recovery_and_receipts -- --ignored --nocapture
+```
+
+The task runner records a compact receipt against the base revision and exact diff digest. Interactive UI use, remote CI, dependency auditing and release/deployment remain explicitly skipped. This trial is not a product-release or rollback authorization.
+
 ### FreeLLMAPI
 
 Use **FreeLLMAPI / auto** in the model picker. The desktop checks the configured router when loading models or sending a Public message through it. If offline, it starts the existing per-user Node service on loopback only when selected or used, not while browsing local models. If already running, it reuses it. No PowerShell window is needed during normal use. The router remains available after closing AARVAK.

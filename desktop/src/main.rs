@@ -9,6 +9,7 @@ mod native;
 mod projects;
 mod storage;
 mod tasks;
+mod trial_fixture;
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
 use tokio::time::{Duration, timeout};

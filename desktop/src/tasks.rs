@@ -266,7 +266,7 @@ pub async fn set_status(
     Ok(json!({"task":db.foundry_task("development", project_id, task_id).await?.ok_or("task")?}))
 }
 
-fn can_transition(previous: &str, next: &str) -> bool {
+pub(super) fn can_transition(previous: &str, next: &str) -> bool {
     match previous {
         "active" => matches!(next, "blocked" | "cancelled" | "completed"),
         "blocked" => matches!(next, "cancelled" | "completed"),
