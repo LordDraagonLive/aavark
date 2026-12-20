@@ -23,7 +23,8 @@ pub fn choice(value: &Value, catalog: &Value) -> Option<models::Pin> {
     let name = value["name"].as_str()?;
     let digest = value["digest"].as_str()?;
     let provider = digest.strip_prefix("pi:")?;
-    if !matches!(provider, "github-copilot" | "openai-codex")
+    if !matches!(provider, "github-copilot" | "openai-codex" | "freellmapi")
+        || (provider == "freellmapi" && name != models::ROUTER_MODEL)
         || !catalog[provider].as_array()?.iter().any(|v| v == name)
     {
         return None;
@@ -48,6 +49,9 @@ fn payload(pin: &models::Pin, text: &str) -> Value {
 }
 
 pub async fn reply(id: &str, text: &str, pin: &models::Pin) -> Result<String> {
+    if pin.provider() == Some("freellmapi") {
+        return router_reply(id, text, pin).await;
+    }
     let dir = PathBuf::from(env::var_os("AARVAK_DESKTOP").ok_or("desktop")?);
     let home = PathBuf::from(env::var_os("USERPROFILE").ok_or("profile")?);
     let script = dir.join("cloud.mjs");
@@ -134,6 +138,125 @@ pub async fn reply(id: &str, text: &str, pin: &models::Pin) -> Result<String> {
         emit(json!({"op":"delta","id":id,"text":delta}))?;
     }
     Err("interrupted".into())
+}
+
+async fn router_reply(id: &str, text: &str, pin: &models::Pin) -> Result<String> {
+    let key = models::router_key()?;
+    router_send(
+        id,
+        text,
+        pin,
+        key.trim(),
+        "http://127.0.0.1:3001/v1/chat/completions",
+    )
+    .await
+}
+
+async fn router_send(
+    id: &str,
+    text: &str,
+    pin: &models::Pin,
+    key: &str,
+    endpoint: &str,
+) -> Result<String> {
+    let system = payload(pin, text)["system"].clone();
+    let mut response = models::client()?
+        .post(endpoint)
+        .bearer_auth(key.trim())
+        .json(
+            &json!({"model": models::ROUTER_MODEL, "stream": false, "max_tokens": 1024,
+            "messages":[{"role":"system","content":system},{"role":"user","content":text}]}),
+        )
+        .timeout(std::time::Duration::from_secs(120))
+        .send()
+        .await?;
+    if !response.status().is_success() {
+        let message = if response.status().as_u16() == 429 {
+            "FreeLLMAPI reported a usage limit. Check the active chain or try later."
+        } else {
+            "FreeLLMAPI could not complete the request with its configured routes."
+        };
+        emit(json!({"op":"cloud_error","id":id,"message":message}))?;
+        return Err("router request".into());
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if bytes.len() + chunk.len() > 131072 {
+            return Err("router response limit".into());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    let value: Value = serde_json::from_slice(&bytes)?;
+    let choice = &value["choices"][0];
+    let answer = choice["message"]["content"]
+        .as_str()
+        .ok_or("router response")?;
+    if choice["finish_reason"] != "stop"
+        || choice["message"]["role"] != "assistant"
+        || answer.trim().is_empty()
+        || answer.len() > 32768
+    {
+        return Err("router completion".into());
+    }
+    emit(json!({"op":"delta","id":id,"text":answer}))?;
+    Ok(answer.to_owned())
+}
+
+#[tokio::test]
+async fn router_http_success_and_exhaustion() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::TcpListener;
+    for limited in [false, true] {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = format!(
+            "http://{}/v1/chat/completions",
+            listener.local_addr().unwrap()
+        );
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(&socket);
+            let mut headers = String::new();
+            while !headers.ends_with("\r\n\r\n") {
+                assert!(reader.read_line(&mut headers).unwrap() > 0);
+            }
+            let headers = headers.to_lowercase();
+            assert!(headers.starts_with("post /v1/chat/completions "));
+            assert!(headers.contains("authorization: bearer fixture"));
+            let len = headers
+                .lines()
+                .find_map(|l| l.strip_prefix("content-length: "))
+                .unwrap()
+                .parse()
+                .unwrap();
+            let mut body = vec![0; len];
+            reader.read_exact(&mut body).unwrap();
+            let sent: Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(sent["model"], models::ROUTER_MODEL);
+            assert_eq!(sent["messages"].as_array().unwrap().len(), 2);
+            assert_eq!(
+                sent["messages"][1],
+                json!({"role":"user","content":"synthetic"})
+            );
+            let body = r#"{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"ok"}}]}"#;
+            let status = if limited {
+                "429 Too Many Requests"
+            } else {
+                "200 OK"
+            };
+            write!(socket, "HTTP/1.1 {status}\r\nX-Routed-Via: groq/demo\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+        });
+        let pin = models::Pin {
+            name: models::ROUTER_MODEL.into(),
+            digest: "pi:freellmapi".into(),
+        };
+        let result = router_send("test", "synthetic", &pin, "fixture", &endpoint).await;
+        server.join().unwrap();
+        if limited {
+            assert!(result.is_err());
+        } else {
+            assert_eq!(result.unwrap(), "ok");
+        }
+    }
 }
 
 #[test]

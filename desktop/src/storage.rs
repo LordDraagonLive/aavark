@@ -278,7 +278,12 @@ impl Database {
         .await?;
         tx.commit().await?;
         Ok(row
-            .map(|(name, digest)| crate::models::Pin { name, digest })
+            .map(|(mut name, digest)| {
+                if digest == "pi:freellmapi" && name == "auto:aarvak-gemini" {
+                    name = crate::models::ROUTER_MODEL.into();
+                }
+                crate::models::Pin { name, digest }
+            })
             .unwrap_or_default())
     }
 

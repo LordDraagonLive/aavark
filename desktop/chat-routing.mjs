@@ -1,4 +1,5 @@
 ﻿export const providers = {
+  freellmapi: 'FreeLLMAPI',
   'openai-codex': 'Pi · ChatGPT via OpenAI Codex',
   'github-copilot': 'Pi · GitHub Copilot subscription'
 }

@@ -132,12 +132,15 @@ async fn run() -> Result<()> {
             continue;
         } else if matches!(op, "models" | "choose") {
             let client = models::client()?;
-            let list = models::inventory(&client).await;
+            let mut catalog = models::catalog().unwrap_or_else(|| json!({}));
+            let (list, router_status) = tokio::join!(
+                models::inventory(&client),
+                models::router_status(&client, &mut catalog, op == "choose" && c["model"]["digest"] == "pi:freellmapi")
+            );
             let mut error = list
                 .is_err()
                 .then_some("Cannot reach Ollama. Start it and refresh.");
             let items = list.unwrap_or_default();
-            let catalog = models::catalog().unwrap_or_default();
             if let Some(item) = cloud::choice(&c["model"], &catalog).filter(|_| op == "choose") {
                 if db.choose(g, &item).await.is_ok() {
                     pin = item;
@@ -161,7 +164,7 @@ async fn run() -> Result<()> {
                 }
             }
             emit(
-                json!({"op":"models","catalog":catalog,"galaxy":g,"epoch":epoch,"items":items.iter().map(models::Pin::value).collect::<Vec<_>>(),"selected":pin.value(),"saved":op=="choose" && error.is_none(),"error":error}),
+                json!({"op":"models","router_status":router_status,"catalog":catalog,"galaxy":g,"epoch":epoch,"items":items.iter().map(models::Pin::value).collect::<Vec<_>>(),"selected":pin.value(),"saved":op=="choose" && error.is_none(),"error":error}),
             )?;
             continue;
         } else if op == "library" {
@@ -400,8 +403,15 @@ async fn run() -> Result<()> {
             let id = c["id"].as_str().unwrap_or("");
             let text = c["text"].as_str().unwrap_or("");
             let remote = pin.provider().is_some();
-            if !(local_send(&c, &pin)
-                || remote && cloud::allowed(&c, &pin, &models::catalog().unwrap_or_default()))
+            let mut catalog = if remote {
+                models::catalog().unwrap_or_else(|| json!({}))
+            } else {
+                Value::Null
+            };
+            if pin.provider() == Some("freellmapi") && c["classification"] == "public" {
+                models::router_status(&models::client()?, &mut catalog, true).await;
+            }
+            if !(local_send(&c, &pin) || remote && cloud::allowed(&c, &pin, &catalog))
                 || id.len() != 32
                 || !id.bytes().all(|x| x.is_ascii_hexdigit())
                 || text.trim().is_empty()

@@ -16,6 +16,7 @@
   $: canSubmit=!!accessRequest(draft)||permits(route,classification)
   let notice=''
   let classification='public'
+  let routerStatus=''
   let modelDialog,catalog={},selected,choices=[],checking=false,modelError=''
   $: blocked=busy||!!pending||checking
   function refreshModels(model){
@@ -109,6 +110,7 @@
     }
     if(m.op==='models' && m.galaxy===galaxy && m.epoch===epoch){
       catalog=m.catalog||{}
+      routerStatus=m.router_status||''
       choices=m.items
       selected=m.selected
       checking=false
@@ -217,8 +219,9 @@
     <button class="choice" disabled={checking} aria-pressed={current(item)} onclick={()=>refreshModels(item)}>{item.name}{current(item)?'  (selected)':''}</button>
   {/each}
   <button disabled={checking} onclick={()=>refreshModels()}>Refresh models</button>
+  {#if routerStatus}<p>FreeLLMAPI: {routerStatus}</p>{/if}
   <h3>Cloud · usage may be billed</h3>
-  <p>Only your new Public message is sent. No previous turns, memories or files. AARVAK never buys credits or switches providers automatically.</p>
+  <p>Only your new Public message is sent. No previous turns, memories or files. FreeLLMAPI can switch providers within its active chain. AARVAK never buys credits.</p>
   <p>Pi lists cached models. Sign in to the provider in Pi before use. The selected route does not guarantee plan coverage.</p>
   {#each Object.entries(providers) as [provider,label]}
     <details open={route===provider}>
@@ -302,7 +305,7 @@
       {:else if row.state==='pending'}
         <p>{partial || 'Thinking...'}</p>
       {:else}
-        <p>{row.state==='failed' ? (row.model?.includes(' / ')?'Cloud reply unavailable. Check the Pi login, provider access and model. No fallback was used.':'No local reply. Check that Ollama is running and the selected model is installed.') : row.state}</p>
+        <p>{row.state==='failed' ? (row.model?.startsWith('freellmapi / ')?'FreeLLMAPI could not complete this reply. Check the active chain and provider limits.':row.model?.includes(' / ')?'Cloud reply unavailable. Check the Pi login, provider access and model. No fallback was used.':'No local reply. Check that Ollama is running and the selected model is installed.') : row.state}</p>
       {/if}
     {/each}
   </section>

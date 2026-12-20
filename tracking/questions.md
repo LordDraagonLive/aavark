@@ -22,3 +22,5 @@ Resolved 2026-12-18 · R17-A.01–03. First enrolment uses the designated local 
 ## R26 and R29-B public source scope
 
 Only reviewed, sanitised changes may be published with explicit owner approval. Keep provider configuration and private records local. Foundry edits, checks and checkpoints require separate approvals. The owner merges the pull request. Verified master updates install automatically after checks. Additional projects require explicit registration and project-specific grants. Local debugging uses observed failures and selected context. Metered Pi cloud chat is limited to new Public messages. Never purchase credits automatically. Verified master updates require backup, health and data checks.
+
+FreeLLMAPI: selecting the connector delegates model choice and automatic provider fallback to the active router chain. This supersedes manual switching within that chain, not Public-only dispatch or the no-purchase rule. No named profile is required.

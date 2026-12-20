@@ -128,3 +128,9 @@ The disposable AppContainer runs the full crate's build and test targets. A test
 Run `python -B desktop/candidate.py --dependency` from a reviewed commit to build a separate desktop candidate and exercise the dependency repair through the hidden WebView. The candidate builder includes the fixed Phase 3 crate in its isolated checkout, runs the local approval and repair flow, records candidate hashes and leaves the installed application unchanged.
 
 This is evidence for one pinned crate and its currently cached dependencies, not arbitrary manifests, arbitrary build scripts or dependency auditing. AppContainer is not a hostile-code guarantee and no disk quota is enforced. No desktop release, live data or production deployment is part of this trial.
+
+### FreeLLMAPI
+
+Use **FreeLLMAPI / auto** in the model picker. The desktop checks the configured router when loading models or sending a Public message through it. If offline, it starts the existing per-user Node service on loopback only when selected or used, not while browsing local models. If already running, it reuses it. No PowerShell window is needed during normal use. The router remains available after closing AARVAK.
+
+Manage provider keys and the active chain in the local dashboard at http://127.0.0.1:3001. No particular chain name is required. AARVAK uses only the unified key in %LOCALAPPDATA%/Aarvak-FreeLLMAPI/router.key. The router decides which enabled provider handles the request, including fallback. Enable only the free routes you intend to use; AARVAK does not verify account billing. Keep service.env and the existing database; the manual launcher remains available for initial setup or troubleshooting.
