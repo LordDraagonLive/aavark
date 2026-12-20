@@ -281,6 +281,8 @@
         <details data-task-id={task.id}>
           <summary>{task.status} · {task.title} · {task.updatedAt}</summary>
           <p>{task.plan}</p>
+          {#if task.status==='idle'}<p role="status">Idle: Bernard will not work on this task until you click Start Bernard.</p>{/if}
+          {#if task.status==='active'}<p role="status">Active: Bernard was started explicitly for this task.</p>{/if}
           <p>Base revision: <code>{task.baseHead}</code>{#if task.currentHead}<br/>Current revision: <code>{task.currentHead}</code>{/if}</p>
           {#if task.progress}<h4>Saved progress</h4><pre>{task.progress}</pre>{/if}
           {#if task.recovery}
