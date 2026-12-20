@@ -23,6 +23,11 @@ def start():
 
 
 def send(obj):
+    if obj.get("op")=="send":
+        obj=dict(obj)
+        obj.setdefault("route","ollama")
+        obj.setdefault("classification","internal")
+        obj.setdefault("model",pin)
     print(json.dumps(obj), file=child.stdin, flush=True)
 
 
@@ -73,6 +78,10 @@ def verify_policy():
             "-p",port,"-U","aarvak_chat","-d","postgres"],input=query,capture_output=True,
             text=True,timeout=10,env=dict(SystemRoot=os.environ["SystemRoot"],PGPASSWORD=auth["keys"][128:]))
     setup = f"BEGIN; SET LOCAL aarvak.owner='{auth['owner']}'; SET LOCAL aarvak.galaxy='personal';"
+    count = "SELECT count(*) FROM chat_models;"
+    result = probe(count + setup + count + "SET LOCAL aarvak.galaxy='helagen';" + count +
+        "SET LOCAL aarvak.galaxy='personal'; SET LOCAL aarvak.owner='other';" + count + "ROLLBACK;" + count)
+    assert result.returncode == 0 and result.stdout.split()==["0","1","0","0","0"]
     count = "SELECT count(*) FROM turns;"
     result = probe(count + setup + count + "SET LOCAL aarvak.galaxy='helagen';" + count +
         "SET LOCAL aarvak.galaxy='personal'; SET LOCAL aarvak.owner='other';" + count + "ROLLBACK;" + count)
@@ -86,6 +95,21 @@ def verify_policy():
 with tempfile.TemporaryDirectory(prefix="aarvak-chat-") as folder:
     try:
         assert start() == []
+        send(dict(op="models",**scope))
+        inventory = read("models")
+        pin = inventory["selected"]
+        assert pin in inventory["items"]
+        for blocked in [dict(turn,classification="restricted"),dict(turn,route="openai-codex",classification="public")]:
+            send(blocked)
+            read("denied")
+        forged = dict(pin,digest="0"*64)
+        send(dict(op="choose",model=forged,**scope))
+        denied = read("models")
+        assert denied["error"] and not denied["saved"] and denied["selected"] == pin
+        send(dict(turn,model=forged))
+        read("denied")
+        send(dict(op="choose",model=pin,**scope))
+        assert read("models")["saved"]
         key,source=memory_checks()
         send(dict(turn, epoch=0))
         read("denied")
@@ -96,6 +120,7 @@ with tempfile.TemporaryDirectory(prefix="aarvak-chat-") as folder:
             obj = json.loads(child.stdout.readline())
             if obj["op"] == "history":
                 assert obj["rows"][0]["state"] == "complete", obj["rows"][0]["state"]
+                assert obj["rows"][0]["model"] == pin["name"]
                 assert reply and reply == obj["rows"][0]["reply"]
                 break
             assert obj["op"] == "delta"
@@ -133,6 +158,44 @@ with tempfile.TemporaryDirectory(prefix="aarvak-chat-") as folder:
         read("pending")
         stop()
         assert start()[-1]["state"] == "interrupted"
+        if name := os.getenv("AARVAK_TEST_SECOND_MODEL"):
+            other = next(i for i in inventory["items"] if i["name"] == name and i != pin)
+            send(dict(op="choose",model=other,**scope))
+            assert read("models")["saved"]
+            stop()
+            start()
+            send(dict(op="models",**scope))
+            assert read("models")["selected"] == other
+            send(dict(turn,id=secrets.token_hex(16),model=other))
+            read("pending")
+            while True:
+                frame=json.loads(child.stdout.readline())
+                if frame["op"]=="history":
+                    rows=frame["rows"]
+                    assert rows[0]["model"]==pin["name"] and rows[-1]["model"]==name
+                    assert rows[-1]["state"]=="complete" and rows[-1]["reply"].strip()
+                    break
+                assert frame["op"]=="delta"
+            send(dict(op="select",galaxy="helagen"))
+            assert read("history")["selected"] == pin
+            print("PASS second model dispatch, attribution, persistence and Galaxy isolation")
+        if os.getenv("AARVAK_TEST_IDENTITY"):
+            send(dict(op="select", galaxy="personal"))
+            frame=read("history")
+            for choice in [pin]+([other] if os.getenv("AARVAK_TEST_SECOND_MODEL") else []):
+                current=dict(galaxy="personal",epoch=frame["epoch"])
+                send(dict(op="choose",model=choice,**current))
+                assert read("models")["saved"]
+                send(dict(op="send",id=secrets.token_hex(16),text="In one sentence, who are you, what platform are you part of and which Galaxy is active?",model=choice,**current))
+                read("pending")
+                while True:
+                    frame=json.loads(child.stdout.readline())
+                    if frame["op"]=="history":
+                        answer=frame["rows"][-1]["reply"] or ""
+                        assert all(word in answer.lower() for word in ("bernard","aarvak","personal")), "identity"
+                        print("PASS Personal assistant, platform and Galaxy identity")
+                        break
+                    assert frame["op"]=="delta"
         print("PASS native model, Pi deltas, duplicate, isolation, stale, cancel, ciphertext marker, restart, disconnect")
     finally:
         if child.poll() is None:

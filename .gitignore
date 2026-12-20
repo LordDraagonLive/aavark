@@ -10,6 +10,7 @@
 /experiments/**/target/
 /experiments/p0-02/build-*/
 /experiments/p0-02/pi/build-*/
+/experiments/p0-02/pi/models.json
 node_modules/
 /desktop/shell/target/
 /desktop/shell/gen/

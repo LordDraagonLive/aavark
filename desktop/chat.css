@@ -128,3 +128,31 @@ textarea{font:inherit;color:inherit}
   .workspace article h1{margin:6px 0;font-size:22px}
   .workspace aside .landscape,.workspace footer span{display:none}
 }
+
+.model-picker{margin-left:auto;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog.models{width:min(440px,90vw);max-height:85vh;overflow:auto}
+.models h3{margin:24px 0 6px}
+.models p,.models div{font-size:14px;line-height:1.5;color:#bdcbd6}
+.models .choice{overflow-wrap:anywhere;height:auto;text-align:left;white-space:normal}
+.models .choice[aria-pressed=true]{border-color:#b7e6b0;color:#c8f5bf;background:#213832}
+.workspace strong{overflow-wrap:anywhere}
+
+.classification{display:flex;gap:10px;align-items:center;font-size:13px;margin-bottom:8px;flex-wrap:wrap}
+.workspace select{background:#14202b;color:#eef6fc;padding:6px 10px;border:1px solid #536372;border-radius:10px}
+.models summary{padding:10px 0;cursor:pointer}
+.models pre,.foundry pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#11231f;padding:14px}
+.workspace main.foundry{display:block;min-width:0;overflow:auto;padding:24px 5%;overflow-wrap:anywhere}
+.foundry textarea{display:block;background:#0e1720;color:#eee;font:14px/1.5 monospace;width:100%;border:1px solid #486072;padding:12px;border-radius:12px}
+.foundry label{display:block;margin:12px 0}
+.foundry button{margin:8px 4px;white-space:normal;height:auto;padding:10px 16px}
+.foundry .before{background:#321e23}
+
+.models details button{height:auto;min-height:40px;white-space:normal;overflow-wrap:anywhere}
+.workspace .classification{width:100%}
+
+.foundry input:not([type=checkbox]){display:block;width:100%;padding:10px;color:inherit;background:#101a21;border:1px solid #486072;border-radius:10px}
+.foundry button.hit{display:block;width:100%;text-align:left;overflow-wrap:anywhere}
+.foundry details{padding:10px;border:1px solid var(--line);border-radius:12px;max-height:300px;overflow:auto}
+.foundry summary{cursor:pointer}
+.foundry [role=status]:not(:empty){position:sticky;top:0;background:#172b32;padding:12px;border-radius:10px;z-index:1}
+.foundry select{max-width:100%}

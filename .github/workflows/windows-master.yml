@@ -1,0 +1,49 @@
+name: Verified Windows candidate
+on:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '26.15.0'
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: rustup override set 1.100.1
+      - run: npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
+      - run: python -B tools/check.py
+      - run: python -B tools/package_windows_test.py
+      - run: python -B tools/test_aarvak_update.py
+      - run: python -B tools/test_aarvak_fetch.py
+      - run: python -B tools/test_aarvak_launcher.py
+      - run: python -B tools/test_aarvak_health.py
+      - run: python -B desktop/test_crate_diagnostics.py
+      - run: node desktop/build.mjs --ui-only
+      - run: node desktop/trial.test.mjs
+      - run: node desktop/archive.test.mjs
+      - run: node --check desktop/cloud.mjs
+      - run: node desktop/cloud.test.mjs
+      - run: node desktop/chat-routing.test.mjs
+      # Two disposable compiler trials pin the owner's exact local VS and SDK paths.
+      - name: Test worker excluding host-specific compiler rehearsals
+        run: cargo test --locked --manifest-path desktop/Cargo.toml --bin aarvak-chat -- --skip native::tests::boundary --skip native::tests::changed_candidate_cannot_promote_or_block_recovery
+      - run: cargo test --locked --manifest-path desktop/shell/Cargo.toml
+      - run: cargo build --locked --release --manifest-path desktop/Cargo.toml --bin aarvak-chat
+      - run: cargo build --locked --release --manifest-path desktop/shell/Cargo.toml
+      - run: python -B tools/package_windows.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aarvak-windows-${{ github.sha }}
+          path: |
+            target/windows-candidate/aarvak.zip
+            target/windows-candidate/aarvak.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
