@@ -6,6 +6,10 @@ Massa authorized the next disposable Bernard Development trial. Scope is one rep
 
 Acceptance gate: Bernard must show the failing check, exact proposed diff, approval state, independent verifier receipt, resulting pass/fail state, cancellation behavior and preserved worktree. Any manual or Copilot intervention is recorded as a remaining gap. Next safe step: prepare the disposable Rust/Svelte fixture and verifier, then stop for review before any broader autonomy or release work.
 
+## 2026-12-21 | Rust-and-Svelte disposable fixture prepared
+
+Added `desktop/trial-fixture/` with a synthetic Rust helper, Svelte preview and independent `run.py` verifier. The verifier reproduced the failing baseline Rust assertion, applied the reviewed trim change to both files, passed the Rust test, compiled Svelte with the existing local compiler, and removed its temporary checkout. `python -B desktop/trial-fixture/run.py`, `python -B tools/check.py` and `git diff --check` passed. This proves the disposable verifier path only; Bernard's full Foundry approval/recovery flow, a real AARVAK feature, release authority and live integrations remain unproven.
+
 ## 2026-12-20 | R26 first-assignment acceptance
 
 Massa approved the first Development handoff assignment and its disposable acceptance tests before implementation. Scope is limited to one recoverable change (R26-A.01–02, R26-B.01–02): persist a scoped run bound to accepted criteria, sources, project/task, base revision and reviewed diff; show actual worktree divergence after restart without executing. Production use, real model calls, credentials, publishing, merge and deployment are excluded. Work is isolated in `work/milestone-6.1-recovery` at accepted release `675ff30646c56e9ae33de1182f274184121397970859a62787e92cddc5a0b420`; the pre-existing master worktree and managed installation remain untouched.

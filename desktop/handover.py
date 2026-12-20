@@ -13,6 +13,7 @@ mode.add_argument("--crate",action="store_true")
 mode.add_argument("--dependency",action="store_true")
 mode.add_argument("--history",action="store_true")
 mode.add_argument("--recovery",action="store_true")
+mode.add_argument("--rust-svelte-trial",action="store_true")
 args=parser.parse_args()
 native=args.native
 here = Path(__file__).resolve().parent
@@ -67,3 +68,8 @@ with tempfile.TemporaryDirectory(prefix="aarvak-handover-") as root:
             shutil.copyfile(Path(root)/name,out/name)
         print("Verified fixture:",out.name)
 print("PASS isolated Foundry and cluster cleanup")
+
+if args.rust_svelte_trial:
+    trial = here / "trial-fixture" / "run.py"
+    completed = subprocess.run([os.environ.get("PYTHON", "python"), str(trial)], cwd=here, text=True, check=False)
+    completed.check_returncode()
