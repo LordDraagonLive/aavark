@@ -10,6 +10,7 @@ mod projects;
 mod storage;
 mod tasks;
 mod trial_fixture;
+mod voice;
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
 use tokio::time::{Duration, timeout};
@@ -49,6 +50,9 @@ fn deny_cloud_and_restricted() {
     }
 }
 async fn run() -> Result<()> {
+    if std::env::var("AARVAK_AUTOSTART_VOICESTUDIO").as_deref() == Ok("1") {
+        voice::ensure_voice_studio().await?;
+    }
     let (tx, mut rx) = tokio::sync::mpsc::channel::<Value>(8);
     std::thread::spawn(move || {
         let mut input = std::io::stdin().lock();

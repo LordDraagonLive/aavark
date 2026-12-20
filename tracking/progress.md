@@ -622,6 +622,10 @@ Phase-close assumptions are recorded in [bernard-development-task-contract.md](b
 
 Voice readiness preparation is recorded in [voice-readiness.md](voice-readiness.md). The contract closes the documentation and measurement plan for R32 while keeping VoiceStudio disabled: no profile ID, rights grant, microphone, voice sample, wake word or external voice call was available or used. Activation remains a separate owner-approved phase.
 
+The installed VoiceStudio package was discovered at `C:\Program Files\VoiceStudio` with backend port 3900. The new read-only `python -B desktop/voice_probe.py` confirmed installation and intentionally did not access profiles or audio; `--health` correctly reported the backend unavailable because VoiceStudio was not running at probe time. No process was started and no voice data was read.
+
+Added `desktop/src/voice.rs` and an opt-in startup hook. When `AARVAK_AUTOSTART_VOICESTUDIO=1`, AARVAK launches only the installed `C:\Program Files\VoiceStudio\VoiceStudio.exe`, waits for loopback port 3900, and fails cleanly if startup does not become healthy. The default remains disabled; no profile, microphone or audio is accessed. `cargo check --manifest-path desktop/Cargo.toml --locked`, `python tools/check.py` and `git diff --check` passed.
+
 Desktop changes cover per-Galaxy model selection, scoped Foundry reviews, project registration, task history, cloud routing and a Windows release channel. See [development handover](../docs/development-handover.md). Synthetic checks do not establish independent debugging or production readiness.
 
 R06-A.01 / R07-A.04: add FreeLLMAPI as an optional loopback connector for Public chat. Only the current message and fixed instruction are sent. Existing configuration and provider keys remain outside the release. Verified the desktop build, synthetic successful reply and rate-limit handling, and live Google and Groq responses. Cold start from a stopped router on the owner PC remains unverified. No production readiness or matrix claim. Next: verify cold selection after update. Rollback: select the prior model or use the Windows recovery launcher; retain router state.
