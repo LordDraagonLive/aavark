@@ -158,6 +158,7 @@ fn open(state: &Desktop, stream: Channel<Value>) -> Result<()> {
         "PATH",
         PathBuf::from(env::var_os("SystemRoot").ok_or("windows")?).join("System32"),
     )
+    .env("LOCALAPPDATA", &local)
     .env("AARVAK_PG", local.join("Aarvak-P0-04/pgsql/bin"))
     .env(
         "AARVAK_NODE",

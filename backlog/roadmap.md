@@ -14,3 +14,7 @@ work.json links the 64 work packages to SRS clauses and draft acceptance scenari
 | 7 | Evidence of need | Rehearse migration and independent restore. Evaluate remote workers, companions, expanded phone channels and co-hosting separately. |
 
 Security, audit, resource control and test evidence accompany every phase. A later dashboard does not postpone the underlying enforcement.
+
+## Deferred: independent Rust free-model router
+
+Build a separately versioned, local Rust replacement for FreeLLMAPI that AARVAK can consume as a model connector. **Start only after Bernard has demonstrated that he can handle his own development** through the Foundry under the existing review, test and approval controls. Until then, keep using the upstream router; this task is not a prerequisite for current AARVAK work.

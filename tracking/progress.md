@@ -525,3 +525,5 @@ Podman is an alternative, not a requirement if Docker and Compose suffice for th
 ## R26 development prototype
 
 Desktop changes cover per-Galaxy model selection, scoped Foundry reviews, project registration, task history, cloud routing and a Windows release channel. See [development handover](../docs/development-handover.md). Synthetic checks do not establish independent debugging or production readiness.
+
+R06-A.01 / R07-A.04: add FreeLLMAPI as an optional loopback connector for Public chat. Only the current message and fixed instruction are sent. Existing configuration and provider keys remain outside the release. Verified the desktop build, synthetic successful reply and rate-limit handling, and live Google and Groq responses. Cold start from a stopped router on the owner PC remains unverified. No production readiness or matrix claim. Next: verify cold selection after update. Rollback: select the prior model or use the Windows recovery launcher; retain router state.

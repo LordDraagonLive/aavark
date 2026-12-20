@@ -71,6 +71,119 @@ async fn metadata(request: reqwest::RequestBuilder) -> Result<Value> {
     Ok(serde_json::from_slice(&bytes)?)
 }
 
+pub const ROUTER_MODEL: &str = "auto";
+
+pub fn router_key() -> Result<zeroize::Zeroizing<String>> {
+    use std::{io::Read, path::PathBuf};
+    let path = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("profile")?)
+        .join("Aarvak-FreeLLMAPI")
+        .join("router.key");
+    let mut key = zeroize::Zeroizing::new(String::new());
+    std::fs::File::open(path)?
+        .take(4097)
+        .read_to_string(&mut key)?;
+    if key.len() > 4096
+        || key.trim().is_empty()
+        || !key.trim().bytes().all(|b| b.is_ascii_graphic())
+    {
+        return Err("invalid router key".into());
+    }
+    Ok(key)
+}
+
+// Start the already configured per-user installation, never install or rotate keys here.
+pub async fn ensure_router() -> Result<()> {
+    use std::os::windows::process::CommandExt;
+    use std::{net::TcpStream, path::PathBuf, process::Stdio};
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], 3001));
+    let listening = || TcpStream::connect_timeout(&addr, Duration::from_millis(150)).is_ok();
+    if listening() {
+        return Ok(());
+    }
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("local app data")?)
+        .join("Aarvak-FreeLLMAPI");
+    let source = root.join("upstream");
+    let mut child = std::process::Command::new(root.join("node-v22.24.0-win-x64/node.exe"))
+        .current_dir(&source)
+        .args([
+            "--env-file=../service.env",
+            "--import",
+            "tsx",
+            "server/src/index.ts",
+        ])
+        .env("HOST", "127.0.0.1")
+        .env("PORT", "3001")
+        .env("NODE_ENV", "production")
+        .env("FREEAPI_DB_PATH", root.join("pilot.sqlite"))
+        .env("CLIENT_DIST", source.join("client/dist"))
+        .creation_flags(0x08000000)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    for _ in 0..60 {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        if listening() {
+            return Ok(());
+        }
+        if child.try_wait()?.is_some() {
+            break;
+        }
+    }
+    Err("router startup".into())
+}
+
+pub async fn router_status(
+    client: &reqwest::Client,
+    catalog: &mut Value,
+    start: bool,
+) -> Option<String> {
+    let key = match router_key() {
+        Ok(key) => key,
+        Err(e)
+            if e.downcast_ref::<std::io::Error>()
+                .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
+        {
+            return None;
+        }
+        Err(_) => return Some("Cannot read the local router key.".into()),
+    };
+    if !start
+        && std::net::TcpStream::connect_timeout(
+            &std::net::SocketAddr::from(([127, 0, 0, 1], 3001)),
+            Duration::from_millis(150),
+        )
+        .is_err()
+    {
+        catalog["freellmapi"] = json!([ROUTER_MODEL]);
+        return Some("FreeLLMAPI will start when selected.".into());
+    }
+    if start && ensure_router().await.is_err() {
+        return Some("Could not start the configured local FreeLLMAPI installation.".into());
+    }
+    let request = client
+        .get("http://127.0.0.1:3001/v1/models?execution_status=ready")
+        .bearer_auth(key.trim());
+    let Ok(data) = metadata(request).await else {
+        return Some("Cannot reach or authenticate to the local router.".into());
+    };
+    if data["object"] == "list"
+        && data["data"].as_array().is_some_and(|rows| {
+            rows.iter().any(|row| {
+                row["id"] == ROUTER_MODEL
+                    && row["object"] == "model"
+                    && row["owned_by"] == "freellmapi"
+                    && row["available"] == true
+            })
+        })
+    {
+        catalog["freellmapi"] = json!([ROUTER_MODEL]);
+        Some("FreeLLMAPI is ready.".into())
+    } else {
+        Some("No ready models in the active FreeLLMAPI chain.".into())
+    }
+}
+
 pub async fn inventory(client: &reqwest::Client) -> Result<Vec<Pin>> {
     let data = metadata(client.get("http://127.0.0.1:11434/api/tags")).await?;
     Ok(data["models"]
