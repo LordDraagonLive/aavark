@@ -328,11 +328,6 @@ async fn prepare(repo: &Path, c: &Value) -> Result<Change> {
     if c["head"] != head {
         return Err("stale".into());
     }
-    let references = match c.get("refs") {
-        None => &[][..],
-        Some(value) => value.as_array().ok_or("references")?.as_slice(),
-    };
-    let references = checked_refs(repo, &head, references).await?;
     let edits = c["edits"].as_array().ok_or("batch")?;
     if !change_limits::fits(edits.len(), c["edits"].to_string().len()) {
         return Err("size".into());
@@ -372,12 +367,13 @@ async fn prepare(repo: &Path, c: &Value) -> Result<Change> {
         reviewed.push(json!({"file":file,"line":line,"from":from,"to":to}));
         entries.push((file.into(), after));
     }
-    let references = checked_refs(
-        repo,
-        &head,
-        c["references"].as_array().map(Vec::as_slice).unwrap_or(&[]),
-    )
-    .await?;
+    let reference_values = c
+        .get("references")
+        .or_else(|| c.get("refs"))
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let references = checked_refs(repo, &head, reference_values).await?;
     let is_trial_fixture = trial_fixture::validate_edit_paths(&entries)?;
     if is_trial_fixture
         && !references.iter().any(|reference| {
