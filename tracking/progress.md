@@ -1,5 +1,17 @@
 # Session handoff
 
+## R11 R26 | Agent-first Development design review
+
+Updated tracking/questions.md and docs/interface/workspace-review.html for the evidence-to-decision workflow. Review the central task thread and optional evidence pane before assigning implementation. Run python -B tools/check.py and git diff --check. To roll back, restore the preceding D2 mockup and remove the refinement entries.
+
+## R11 R26 | D2 layout confirmed
+
+Recorded D2 in tracking/questions.md. docs/interface/workspace-review.html is a standalone design review with synthetic Personal and Development views. No runtime integration or authority changes. Validate with tools/check.py and git diff --check. Remove the review file and these D2 entries to roll back. Next review the layouts before D3.
+
+## R11 R26 | Unified Workspace scope
+
+Recorded D1 in tracking/questions.md. Design only. Keep the Observatory entry point. Next confirm D2 navigation. Verify with python -B tools/check.py and git diff --check. Roll back by removing these two D1 entries.
+
 ## 2026-12-19 | Phase 5 demonstration closed
 
 R03.9, R04, R11-A, R20-B, R21-A/B, R26-A, R29-A, R30-A/B. [Evidence, measurements, limits and rollback](p5.md). Updated desktop/Chat.svelte, Observatory.svelte, Sky.svelte, Dashboards.svelte, trial.mjs, chat.css, build.mjs, tests and desktop README. Approved visual design at 46581e8. node desktop/build.mjs --test passed twice. The installed shell hash matched the compiled executable. Browser dashboard checks passed at three sizes. cargo fmt --check --manifest-path desktop/shell/Cargo.toml, python tools/check.py and git diff --check passed. Legacy external compatibility skipped. All dashboard data synthetic, Inbox disconnected, no native Gaming Profile enforcement or matrix changes. Next owner walkthrough and R32 voice readiness review.
