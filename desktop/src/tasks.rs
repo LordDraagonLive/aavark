@@ -1,4 +1,4 @@
-use crate::{Result, foundry, storage::Database};
+use crate::{Result, foundry, projects, storage::Database};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -36,7 +36,7 @@ pub async fn create(
         "title":title,
         "plan":plan,
         "progress":"",
-        "status":"active",
+        "status":"idle",
         "baseHead":head
     });
     let event =
@@ -44,6 +44,24 @@ pub async fn create(
     db.create_foundry_task("development", project_id, &id, &task, &event_id, &event)
         .await?;
     Ok(json!({"task":db.foundry_task("development", project_id, &id).await?.ok_or("task")?}))
+}
+
+/// Explicitly starts Bernard for an idle task. Creating or reopening a task
+/// never starts execution implicitly.
+pub async fn start(db: &Database, project_id: &str, task_id: &str) -> Result<Value> {
+    let mut task = db
+        .foundry_task("development", project_id, task_id)
+        .await?
+        .ok_or("task not found")?;
+    if task["status"] != "idle" {
+        return Err("only idle tasks can be started".into());
+    }
+    task["status"] = json!("active");
+    let event_id = foundry::nonce();
+    let event = json!({"kind":"started","text":"Bernard started explicitly by the owner."});
+    db.update_foundry_task_with_event("development", project_id, task_id, &task, &event_id, &event)
+        .await?;
+    Ok(json!({"task":db.foundry_task("development", project_id, task_id).await?.ok_or("task")?}))
 }
 
 pub async fn progress(db: &Database, project_id: &str, task_id: &str, note: &str) -> Result<Value> {
@@ -138,11 +156,45 @@ pub async fn events(
         .await
 }
 
-pub async fn resume(db: &Database, project_id: &str, task_id: &str, repo: &Path) -> Result<Value> {
+pub async fn resume(
+    db: &Database,
+    project_id: &str,
+    task_id: &str,
+    repo: &Path,
+    worktree_root: &Path,
+    permissions: &Value,
+) -> Result<Value> {
     let mut task = db
         .foundry_task("development", project_id, task_id)
         .await?
         .ok_or("task not found")?;
+    let recovery = match db
+        .foundry_task_run("development", project_id, task_id)
+        .await?
+    {
+        Some(run) => {
+            Some(foundry::inspect_task_run(repo, worktree_root, &task, &run, permissions).await?)
+        }
+        None => None,
+    };
+    if !projects::granted(permissions, "read") {
+        if let Some(recovery) = recovery {
+            task["recovery"] = recovery;
+        }
+        return Ok(json!({
+            "error":"Project read permission is revoked. The task was not resumed and its worktree was not inspected.",
+            "task":task
+        }));
+    }
+    if let Some(recovery) = recovery.as_ref()
+        && recovery["permissionGranted"] == false
+    {
+        task["recovery"] = recovery.clone();
+        return Ok(json!({
+            "error":"The current grant required by this run is revoked. No approval was restored.",
+            "task":task
+        }));
+    }
     let head = foundry::git(repo, &["rev-parse", "HEAD"])
         .await?
         .trim()
@@ -169,9 +221,16 @@ pub async fn resume(db: &Database, project_id: &str, task_id: &str, repo: &Path)
             )
             .await?;
         }
+        let mut task = db
+            .foundry_task("development", project_id, task_id)
+            .await?
+            .ok_or("task not found")?;
+        if let Some(recovery) = recovery {
+            task["recovery"] = recovery;
+        }
         return Ok(json!({
             "error":"The project revision changed. This task is stale; create a new task for the current revision.",
-            "task":db.foundry_task("development", project_id, task_id).await?.ok_or("task")?
+            "task":task
         }));
     }
     if !matches!(task["status"].as_str(), Some("active" | "blocked")) {
@@ -189,6 +248,10 @@ pub async fn resume(db: &Database, project_id: &str, task_id: &str, repo: &Path)
         .foundry_task("development", project_id, task_id)
         .await?
         .ok_or("task not found")?;
+    let mut task = task;
+    if let Some(recovery) = recovery {
+        task["recovery"] = recovery;
+    }
     let events = db
         .foundry_task_events("development", project_id, task_id, None)
         .await?;
@@ -221,7 +284,7 @@ pub async fn set_status(
     Ok(json!({"task":db.foundry_task("development", project_id, task_id).await?.ok_or("task")?}))
 }
 
-fn can_transition(previous: &str, next: &str) -> bool {
+pub(super) fn can_transition(previous: &str, next: &str) -> bool {
     match previous {
         "active" => matches!(next, "blocked" | "cancelled" | "completed"),
         "blocked" => matches!(next, "cancelled" | "completed"),
@@ -271,6 +334,7 @@ mod tests {
 
     #[test]
     fn task_status_transitions_are_bounded() {
+        assert!(!can_transition("idle", "completed"));
         assert!(can_transition("active", "blocked"));
         assert!(can_transition("active", "cancelled"));
         assert!(can_transition("active", "completed"));

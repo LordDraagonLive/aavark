@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AARVAK · Workspace design review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eef2f4;background:#070b10;font:15px/1.6 "Segoe UI",system-ui,sans-serif}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#06090dfc 6%,#070c12cf 42%,#07101a38),linear-gradient(transparent,#080c12 85%),url(planet.png) 72% top/cover;z-index:-1}
+header,nav,footer,.bar,.tabs,.choices{display:flex;align-items:center;gap:18px}
+header,footer,.bar{justify-content:space-between}header{padding:22px 3%}
+strong{letter-spacing:.34em;font-size:14px}small,.muted,aside{color:#bbc6d0}
+nav,.choices,article,.bubble,.composer{border:1px solid #daebff25;background:#10171fc9;border-radius:20px;backdrop-filter:blur(20px)}
+nav,.choices{padding:5px;gap:2px;border-radius:40px;font-size:13px}
+nav span,button{padding:8px 15px;border-radius:30px}button{font:inherit;border:0;color:inherit;background:none;cursor:pointer}
+button:hover,button:focus-visible{outline:1px solid #cae9ba}
+.active,[aria-pressed=true],.selected{background:#ffffff17;color:white}
+main{margin:0 3%;display:grid;grid-template-columns:54px 215px minmax(0,1fr);min-height:calc(100vh - 170px);gap:12px}
+article{overflow:hidden;padding:20px}aside{padding:0 12px;font-size:14px}
+aside p,.tabs span{padding:9px 11px;margin:3px 0;border-radius:10px}
+.rail{padding:12px 5px;text-align:center;font-size:21px}.rail div{padding:8px 0;margin-bottom:12px;border-radius:14px}
+label{display:block;color:#cbe9b8;letter-spacing:.16em;font-size:11px;font-weight:600;margin:22px 0 10px}
+h2{font-size:20px;font-weight:500;margin:2px 0}h1{font-weight:300;font-size:clamp(30px,4vw,56px);line-height:1.1;letter-spacing:-.035em;margin:12px 0 26px}
+.chat{display:flex;flex-direction:column;max-width:840px;width:100%;margin:auto;padding:24px 5%;min-height:70vh}
+.bubble{background:#25313fda;align-self:flex-end;padding:13px 20px;max-width:85%;border-bottom-right-radius:4px}
+.reply{max-width:590px;margin-bottom:35px}.composer{padding:16px 20px;margin-top:auto;color:#bfccd6;background:#151e27e8}
+.bar{margin-top:16px;font-size:13px}.send{background:#d1edc4;color:#0e1714;border-radius:14px;padding:7px 15px;font-weight:600}
+.dev main{grid-template-columns:54px 190px minmax(0,1fr) minmax(290px,26%)}
+.dev:before{opacity:.34}.dev article{background:#0c1219eb}.tabs{border-bottom:1px solid #ffffff1f;font-size:13px;padding-bottom:10px;gap:4px}
+pre{font:14px/2 Consolas,monospace;overflow:auto;background:#080e14;padding:18px 0;border-radius:12px}
+pre span{display:block;padding:0 12px}.add{background:#88d89817;color:#c7edbd}.del{background:#f28c8117;color:#ffc1b2}
+.agent{display:flex;flex-direction:column}.agent .composer{margin-top:auto}.agent p{margin:10px 0}
+.rule{border-top:1px solid #ffffff1f;margin:24px 0}.sage{color:#cbe9b8}
+footer{padding:12px 3%;color:#b8c3cd;font-size:12px}body:not(.dev) .work,.dev .personal{display:none}
+@media(max-width:1100px){aside{display:none}main{grid-template-columns:54px minmax(0,1fr)}.dev main{grid-template-columns:54px minmax(0,1fr) 290px}nav span{padding:6px}}
+@media(max-width:820px){header,footer{flex-wrap:wrap;gap:10px}nav{order:3;overflow:auto;max-width:100%}.rail{display:none}main,.dev main{display:flex;flex-direction:column}.chat{padding:8px;min-height:64vh}.agent .composer{margin-top:22px}article{padding:14px}.tabs{overflow:auto}.bar{flex-wrap:wrap;gap:8px}button{padding:6px 10px}}
+.dev main{grid-template-columns:54px 180px minmax(0,1fr)}
+.dev.review main{grid-template-columns:54px 180px minmax(0,1.5fr) minmax(260px,1fr)}
+[hidden]{display:none!important}.composer textarea{box-sizing:border-box;width:100%;background:transparent;color:inherit;border:0;font:inherit;min-height:48px}
+@media(max-width:1100px){.dev main{grid-template-columns:54px minmax(0,1fr)}.dev.review main{grid-template-columns:54px minmax(0,1.4fr) minmax(230px,1fr)}}
+</style>
+<header><strong>◇ AARVAK</strong>
+<nav><span>Observatory</span><span class="active">Workspace</span><span>Tasks</span><span>Knowledge</span><span>Systems</span></nav>
+<div class="choices" aria-label="Preview layout"><button aria-pressed="true">Personal</button><button aria-pressed="false">Development</button></div></header>
+<main>
+<article class="rail" aria-hidden="true"><div class="selected sage">✧</div><div>▤</div><div>⊞</div><div>◎</div><div>⚙</div></article>
+<aside class="personal"><h2>Personal</h2>General ﹀
+<label>PINNED</label><p class="selected">Weekend gaming</p><p>Reading list</p>
+<label>RECENT</label><p>Trip planning</p><p>Home network</p><p>Desk setup</p>
+<div class="rule"></div><p>＋ New conversation</p></aside>
+<section class="chat personal"><small>Personal　 /　 Weekend gaming</small>
+<h1>Weekend gaming</h1>
+<div class="bubble">Can we fit a co-op session into 90 minutes?</div>
+<div class="reply"><label>✧　BERNARD</label>Yes, sir. I’d leave ten minutes at the end so you can finish without rushing.
+<p><b>8:00</b>　Get everyone connected<br><b>8:10</b>　Play two 35-minute rounds<br><b>9:20</b>　Save progress and wrap up</p>
+<span class="sage">Would you like a version for four players?</span></div>
+<div class="composer">Message Bernard…
+<div class="bar"><span>＋　 @　 /　 ·　 Public</span><span>Local　·　Qwen 3.5 9B　 <b class="send">↑</b></span></div></div></section>
+<aside class="work"><h2>Development</h2>Task workspace
+<label>CURRENT TASK</label><p class="selected">Investigate failed build</p></aside>
+<article class="agent work"><small>Development Galaxy &middot; Local &middot; Qwen 3.5 9B</small>
+<h1>Investigate failed build</h1><div class="bubble">Bernard, why did the recovery test fail?</div>
+<label>ATTACHED EVIDENCE</label><small>Development &middot; Internal &middot; Local only</small>
+<p><button data-review="log">build.log &middot; text</button><button data-review="image">failure.png &middot; preview</button></p>
+<p>Sir, the test expected the resumed task to stop when its base revision changed. It continued because the check returned true for every revision.</p>
+<details><summary>Activity &middot; 2 steps complete</summary><p>Read build.log, line 42.<br>Compared the assertion with demo/src/lib.rs.</p></details>
+<p><button data-review="diff" class="send">Review proposed edit</button></p><small>Awaiting approval &middot; Tests pending</small>
+<div class="composer"><textarea aria-label="Draft question" placeholder="Ask Bernard about this task"></textarea></div></article>
+<article class="work inspect" hidden><button id="closeReview">Close review</button>
+<section data-item="log"><label>BUILD.LOG</label><pre><span>41  resume_changed_revision</span><span class="del">42  expected false, got true</span></pre></section>
+<section data-item="image"><label>FAILURE.PNG</label><figure><figcaption>Synthetic screenshot preview</figcaption><pre><span>Recovery suite</span><span class="del">1 assertion failed</span></pre></figure></section>
+<section data-item="diff"><label>DEMO / SRC / LIB.RS</label><pre><span class="del">- true</span><span class="add">+ saved == head</span></pre><p>Applies to the isolated worktree.</p><button disabled>Approve this edit</button><small> Illustrative approval</small></section></article>
+</main>
+<footer><span>Design preview　 /　 Sample data only</span><span>Explore the evidence and proposed edit in Development.</span></footer>
+<script>
+const buttons=document.querySelectorAll('.choices button')
+buttons.forEach((button,index)=>button.onclick=()=>{
+  document.body.classList.toggle('dev',index===1)
+  buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)))
+})
+const panel=document.querySelector('.inspect')
+document.querySelectorAll('[data-review]').forEach(button=>button.onclick=()=>{
+  document.body.classList.add('review')
+  panel.hidden=false
+  panel.querySelectorAll('[data-item]').forEach(item=>item.hidden=item.dataset.item!==button.dataset.review)
+  panel.scrollIntoView({block:'nearest'})
+})
+document.querySelector('#closeReview').onclick=()=>{
+  panel.hidden=true
+  document.body.classList.remove('review')
+  document.querySelector('[data-review=diff]').focus()
+}
+</script></html>

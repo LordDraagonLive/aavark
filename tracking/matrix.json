@@ -2018,10 +2018,10 @@
     "scope": "Support incremental code indexing, planning, changes, review, automated tests, dependency auditing, CI/CD and recovery.",
     "work_package": "WP-R26-B",
     "scenario": "AT-R26-B",
-    "implementation": null,
-    "test_reference": null,
-    "evidence": null,
-    "status": "Not tested"
+    "implementation": "desktop/Foundry.svelte; desktop/src/foundry.rs; desktop/src/trial_fixture.rs",
+    "test_reference": "Foundry trial recovery and receipts",
+    "evidence": "tracking/progress.md#foundry-rust-svelte-approval-trial",
+    "status": "Inconclusive"
   },
   {
     "id": "R26-B.02",
@@ -2029,10 +2029,10 @@
     "scope": "Allow bounded autonomous development and staging within policy.",
     "work_package": "WP-R26-B",
     "scenario": "AT-R26-B",
-    "implementation": null,
-    "test_reference": null,
-    "evidence": null,
-    "status": "Not tested"
+    "implementation": "desktop/Foundry.svelte; desktop/src/foundry.rs; desktop/src/trial_fixture.rs",
+    "test_reference": "Foundry trial recovery and receipts",
+    "evidence": "tracking/progress.md#foundry-rust-svelte-approval-trial",
+    "status": "Inconclusive"
   },
   {
     "id": "R26-B.03",

@@ -12,6 +12,8 @@ mode.add_argument("--native",action="store_true")
 mode.add_argument("--crate",action="store_true")
 mode.add_argument("--dependency",action="store_true")
 mode.add_argument("--history",action="store_true")
+mode.add_argument("--recovery",action="store_true")
+mode.add_argument("--rust-svelte-trial",action="store_true")
 args=parser.parse_args()
 native=args.native
 here = Path(__file__).resolve().parent
@@ -23,7 +25,8 @@ with tempfile.TemporaryDirectory(prefix="aarvak-handover-") as root:
     env.update(AARVAK_ROOT=root, AARVAK_DESKTOP=str(here),
                AARVAK_PG=str(Path(os.environ["LOCALAPPDATA"])/"Aarvak-P0-04/pgsql/bin"),
                AARVAK_NODE=shutil.which("node"), TEMP=root, TMP=root)
-    test = ("foundry::tests::repair_history_persistence" if args.history else
+    test = ("foundry::tests::recoverable_task_run_persistence" if args.recovery else
+            "foundry::tests::repair_history_persistence" if args.history else
             "foundry::tests::dependency_crate_repair_trial" if args.dependency else
             "foundry::tests::crate_repair_trial" if args.crate else
             "foundry::tests::native_repair_trial" if native else
@@ -32,7 +35,10 @@ with tempfile.TemporaryDirectory(prefix="aarvak-handover-") as root:
                     "--","--ignored","--nocapture"],cwd=here,env=env,timeout=480,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,check=False)
     print(result.stdout)
     result.check_returncode()
-    if args.history:
+    if args.recovery:
+        if "PASS recoverable task run persisted" not in result.stdout:
+            raise RuntimeError("Missing recoverable task run evidence")
+    elif args.history:
         if "PASS encrypted repair history" not in result.stdout:
             raise RuntimeError("Missing repair history evidence")
     elif args.dependency:
@@ -62,3 +68,8 @@ with tempfile.TemporaryDirectory(prefix="aarvak-handover-") as root:
             shutil.copyfile(Path(root)/name,out/name)
         print("Verified fixture:",out.name)
 print("PASS isolated Foundry and cluster cleanup")
+
+if args.rust_svelte_trial:
+    trial = here / "trial-fixture" / "run.py"
+    completed = subprocess.run([os.environ.get("PYTHON", "python"), str(trial)], cwd=here, text=True, check=False)
+    completed.check_returncode()

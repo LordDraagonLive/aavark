@@ -73,16 +73,16 @@ The grants are project-specific and rechecked for every request. Changing projec
 
 ### Persistent development tasks
 
-The Foundry task manager stores owner-managed task titles, plans, progress notes, status and a scoped activity timeline encrypted for the selected project and Development Galaxy. There is no automatic task pruning or application task-count limit; the interface loads task and event history in pages of 50. Multiple tasks may remain active at once, while Foundry edits are associated with the one task explicitly selected or resumed in the interface.
+The Foundry task manager stores owner-managed task titles, plans, progress notes, status and a scoped activity timeline encrypted for the selected project and Development Galaxy. New tasks are idle by default: Bernard does no task work until the owner clicks **Start Bernard**. That action records a `started` event and activates the task; creation and resume never start it implicitly. There is no automatic task pruning or application task-count limit; the interface loads task and event history in pages of 50. Multiple tasks may remain active at once, while Foundry edits are associated with the one task explicitly selected or resumed in the interface.
 
-Resume re-resolves the registered local project and compares its current committed `HEAD` with the task's saved base revision. A mismatch marks the task stale and blocks resume; AARVAK does not rebase or restore any source state. A successful resume restores only the saved plan and progress. It does not restore a worktree, proposal, approval or source checkpoint. Save task progress checkpoints to preserve reviewable snapshots of the task title, plan and progress; they are separate from Foundry source checkpoints and remain available after the task record is removed.
+Resume re-resolves the registered local project and compares its current committed `HEAD` with the task's saved base revision. A mismatch marks the task stale and blocks further work. For a task-bound Foundry change, the encrypted latest-run record also binds the accepted task criteria, verified source references, base revision, exact reviewed edits and worktree fingerprints. Resume inspects the existing worktree read-only and reports its actual diff, changed files, missing state or divergence; it never recreates or modifies the worktree, runs checks, or restores approval tokens. A changed base, criteria, permission or worktree requires fresh review. If project read permission is revoked, AARVAK does not inspect the project or worktree. An unfinished run must be reviewed or the task cancelled before another task-bound change starts. Save task progress checkpoints to preserve reviewable snapshots of the task title, plan and progress; they are separate from recoverable runs and Foundry source checkpoints and remain available after the task record is removed.
 
-Cancelling preserves the task timeline and any associated worktree for owner-managed cleanup. Removing a task record requires confirmation and deletes that task and its timeline only; it does not delete worktrees or task progress snapshots. Completed and cancelled task records remain until the owner removes them. Project changes clear unsaved task-form text and selected workflow state. Task actions do not grant source read, proposal, check, checkpoint, merge, installation or publication authority.
+Cancelling preserves the task timeline, recovery record and any associated worktree for owner-managed cleanup. Removing a task record requires confirmation and deletes that task, its timeline and current recovery record; it does not delete worktrees or task progress snapshots. Record worktree paths before removal. Completed and cancelled task records remain until the owner removes them. Project changes clear unsaved task-form text and selected workflow state. Task actions do not grant source read, proposal, check, checkpoint, merge, installation or publication authority.
 
-1. Choose Browse project files and search for a requirement, decision or identifier. Up to four matches per file are shown. Inspect the referenced files. Attach up to four individual lines as evidence for the local model. Confirm the outcome and acceptance criteria only when questions are resolved.
+1. Choose Browse project files and search for a requirement, decision or identifier. Up to four matches per file are shown. Inspect the referenced files. Attach up to four individual lines as evidence for the local model and task-bound change. Confirm the outcome and acceptance criteria only when questions are resolved.
 2. Read a committed file, highlight an unambiguous excerpt and choose Use highlighted text. Ask Bernard for replacement sends only the criteria, references, file name and excerpt through the selected local model and Pi. Keep secrets out. A question requires clarification. Generated text remains editable and has no execution authority.
-3. Add or replace one excerpt per file across up to eight files. Review the exact original and proposed text, then approve isolated edits. A new detached worktree shows only these files. Save its path. Other files have skip-worktree set. Worktrees require manual review and cleanup. A failed write can leave an incomplete worktree.
-4. Approve candidate checks separately. Git checks whitespace and conflict markers. Changed Svelte components compile and JavaScript modules parse without execution. A changed foundry.check.json checks expected text against the accompanying Foundry component. The change_limits.rs exception is described below. The Phase 4 crate check below covers two additional Rust modules. Other Rust, CSS and unsupported files get whitespace checks only. Passing this step does not authorise a release.
+3. Add or replace one excerpt per file across up to eight files. Task-bound previews must match the saved task criteria and include scoped source references. Review the exact original and proposed text, then approve isolated edits. A new detached worktree shows only these files. Its exact diff and Git status are fingerprinted for recovery. Save its path. Other files have skip-worktree set. Worktrees require manual review and cleanup. A failed write can leave an incomplete worktree.
+4. Approve candidate checks separately. Git checks whitespace and conflict markers. Changed Svelte components compile and JavaScript modules parse without execution. A changed foundry.check.json checks expected text against the accompanying Foundry component. The change_limits.rs exception is described below. The Phase 4 crate check below covers two additional Rust modules. Other Rust, CSS and unsupported files get whitespace checks only. A resumed run needs fresh check approval; this recovery work does not execute arbitrary Rust tests. Passing this step does not authorise a release.
 5. Approve a checkpoint after checking the results. The scoped database encrypts the goal, reviewed changes, base commit, worktree location and check report. Checkpoint history shows the last 24 entries. Review a checkpoint to reconstruct either the edited files or their original baseline in another worktree. The original commit must still be current. Restoring requires a fresh approval. The persistent task manager above tracks plans and progress separately; repair attempts also have a separate durable history described below. This is source recovery, not live installation or database rollback.
 
 ### Repair history and evidence
@@ -128,6 +128,32 @@ The disposable AppContainer runs the full crate's build and test targets. A test
 Run `python -B desktop/candidate.py --dependency` from a reviewed commit to build a separate desktop candidate and exercise the dependency repair through the hidden WebView. The candidate builder includes the fixed Phase 3 crate in its isolated checkout, runs the local approval and repair flow, records candidate hashes and leaves the installed application unchanged.
 
 This is evidence for one pinned crate and its currently cached dependencies, not arbitrary manifests, arbitrary build scripts or dependency auditing. AppContainer is not a hostile-code guarantee and no disk quota is enforced. No desktop release, live data or production deployment is part of this trial.
+
+### Rust and Svelte Foundry approval trial
+
+`trial-fixture` is a disposable project with an intentionally failing inclusive-boundary Rust test and invalid Svelte markup. The harness seeds a fresh temporary Git baseline from it. The fixed manifest, lockfile, acceptance tests and criteria document are protected; only `src/lib.rs` and `TrialCard.svelte` can be edited in this exercise. A required TRIAL-01 source reference, separate edit/check approvals and a digest bound to the committed base revision are recorded before verification.
+
+Run the baseline Rust check from the repository root. Exit 101 is expected:
+
+```powershell
+cargo test --offline --locked --target-dir desktop\target\trial-fixture-baseline --manifest-path desktop\trial-fixture\Cargo.toml
+```
+
+The Svelte baseline can be confirmed from `desktop` with Node and the installed local Svelte compiler:
+
+```powershell
+node --input-type=module -e "import {compile} from 'svelte/compiler'; import {readFileSync} from 'node:fs'; import {join} from 'node:path'; try { compile(readFileSync(join('trial-fixture','TrialCard.svelte'),'utf8'),{filename:'TrialCard.svelte'}) } catch(error) { console.log(error.message) }"
+```
+
+Run the Foundry API rehearsal from the repository root. It creates a fresh temporary Git baseline, records the reviewed diff before applying it, runs Rust tests in Windows AppContainer and Svelte compilation in Node permission mode, then exercises replay, restart, worktree mutation, base movement, permission checks, cancellation-state recovery and bounded cleanup. It does not launch AARVAK, contact providers or need credentials.
+
+```powershell
+$env:AARVAK_DESKTOP = (Resolve-Path desktop).Path
+$env:AARVAK_NODE = (Get-Command node).Source
+cargo test --offline --locked --manifest-path desktop\Cargo.toml --bin aarvak-chat foundry_trial_recovery_and_receipts -- --ignored --nocapture
+```
+
+The task runner records a compact receipt against the base revision and exact diff digest. Interactive UI use, remote CI, dependency auditing and release/deployment remain explicitly skipped. This trial is not a product-release or rollback authorization.
 
 ### FreeLLMAPI
 

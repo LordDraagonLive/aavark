@@ -9,6 +9,8 @@ mod native;
 mod projects;
 mod storage;
 mod tasks;
+mod trial_fixture;
+mod voice;
 use serde_json::{Value, json};
 use std::io::{BufRead, Read, Write};
 use tokio::time::{Duration, timeout};
@@ -16,7 +18,7 @@ use zeroize::Zeroizing;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 const GALAXIES: [&str; 4] = ["personal", "helagen", "osusala", "development"];
-const MODEL: &str = "huihui_ai/qwen3.5-abliterated:9b";
+const MODEL: &str = "aarvak-qwen4:35b-iq2xs";
 fn emit(v: Value) -> Result<()> {
     let mut out = std::io::stdout().lock();
     writeln!(out, "{v}")?;
@@ -48,6 +50,9 @@ fn deny_cloud_and_restricted() {
     }
 }
 async fn run() -> Result<()> {
+    if std::env::var("AARVAK_AUTOSTART_VOICESTUDIO").as_deref() == Ok("1") {
+        voice::ensure_voice_studio().await?;
+    }
     let (tx, mut rx) = tokio::sync::mpsc::channel::<Value>(8);
     std::thread::spawn(move || {
         let mut input = std::io::stdin().lock();
@@ -207,12 +212,13 @@ async fn run() -> Result<()> {
                     Some(
                         action @ ("tasks" | "createTask" | "updateTaskPlan" | "taskEvents"
                         | "saveTaskProgress" | "saveTaskCheckpoint" | "taskCheckpoints"
-                        | "resumeTask" | "setTaskStatus" | "removeTask"),
+                        | "resumeTask" | "startTask" | "setTaskStatus" | "removeTask"),
                     ) => {
                         let project_id = c["projectId"]
                             .as_str()
                             .unwrap_or(storage::DEFAULT_PROJECT_ID);
-                        let (repo, _) = projects::resolve(&db, g, project_id, default_repo).await?;
+                        let (repo, project) =
+                            projects::resolve(&db, g, project_id, default_repo).await?;
                         let task_id = c["taskId"].as_str().unwrap_or("");
                         match action {
                             "tasks" => tasks::list(&db, project_id, c["before"].as_i64()).await,
@@ -271,7 +277,11 @@ async fn run() -> Result<()> {
                             }
                             "resumeTask" => {
                                 workshop = foundry::Foundry::default();
-                                tasks::resume(&db, project_id, task_id, &repo).await
+                                tasks::resume(&db, project_id, task_id, &repo, &root, &project).await
+                            }
+                            "startTask" => {
+                                workshop = foundry::Foundry::default();
+                                tasks::start(&db, project_id, task_id).await
                             }
                             "setTaskStatus" => {
                                 workshop = foundry::Foundry::default();
@@ -359,7 +369,7 @@ async fn run() -> Result<()> {
                             "Task progress was not saved. Confirm the task is active and try again."
                         }
                         Some("resumeTask") => {
-                            "Task could not be resumed. Check its status and confirm the project revision is unchanged."
+                            "Task could not be inspected. Confirm the project checkout is available and the current read grant is active."
                         }
                         Some("setTaskStatus") => {
                             "Task status was not changed. Review the task's current state."
@@ -384,6 +394,9 @@ async fn run() -> Result<()> {
                         }
                         Some("checkpoint") => {
                             "Checkpoint not saved. Review and run the checks again."
+                        }
+                        Some("preview") => {
+                            "Preview blocked. Match the accepted task criteria, select scoped project references and resolve any unfinished run."
                         }
                         _ => {
                             "Request declined. Check the commit, unique original text and file selection."

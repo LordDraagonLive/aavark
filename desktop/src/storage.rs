@@ -692,6 +692,118 @@ impl Database {
         Ok(json!({"events":events,"nextBefore":next_before}))
     }
 
+    pub async fn foundry_task_run(
+        &self,
+        g: &str,
+        project_id: &str,
+        task_id: &str,
+    ) -> Result<Option<Value>> {
+        if g != "development" || !valid_foundry_id(project_id) || !valid_foundry_id(task_id) {
+            return Err("task run scope or id".into());
+        }
+        let mut tx = self.scoped(g).await?;
+        let payload = sqlx::query_scalar::<_, Vec<u8>>(
+            "SELECT payload FROM foundry_task_runs \
+             WHERE owner=$1 AND galaxy=$2 AND project_id=$3 AND task_id=$4",
+        )
+        .bind(&self.owner)
+        .bind(g)
+        .bind(project_id)
+        .bind(task_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        payload
+            .map(|payload| {
+                let run = serde_json::from_str(&self.open(
+                    g,
+                    task_id,
+                    &task_role(project_id, task_id, "foundry-task-run"),
+                    &payload,
+                )?)?;
+                Ok(run)
+            })
+            .transpose()
+    }
+
+    pub async fn record_foundry_task_run(
+        &self,
+        g: &str,
+        project_id: &str,
+        task_id: &str,
+        run: &Value,
+        event_id: &str,
+        event: &Value,
+    ) -> Result<()> {
+        if g != "development"
+            || !valid_foundry_id(project_id)
+            || !valid_foundry_id(task_id)
+            || !valid_foundry_id(event_id)
+            || run["projectId"] != project_id
+            || run["taskId"] != task_id
+        {
+            return Err("task run scope or id".into());
+        }
+        let run_text = run.to_string();
+        let event_text = event.to_string();
+        if run_text.len() > 100000 || event_text.len() > 16384 {
+            return Err("task run size".into());
+        }
+        let run_payload = self.seal(
+            g,
+            task_id,
+            &task_role(project_id, task_id, "foundry-task-run"),
+            &run_text,
+        )?;
+        let event_payload = self.seal(
+            g,
+            event_id,
+            &task_role(project_id, task_id, "foundry-task-event"),
+            &event_text,
+        )?;
+        let mut tx = self.scoped(g).await?;
+        let exists = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT 1 FROM foundry_tasks \
+             WHERE owner=$1 AND galaxy=$2 AND project_id=$3 AND id=$4)",
+        )
+        .bind(&self.owner)
+        .bind(g)
+        .bind(project_id)
+        .bind(task_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if !exists {
+            return Err("task not found".into());
+        }
+        sqlx::query(
+            "INSERT INTO foundry_task_runs(owner,galaxy,project_id,task_id,payload) \
+             VALUES($1,$2,$3,$4,$5) \
+             ON CONFLICT(owner,galaxy,project_id,task_id) \
+             DO UPDATE SET payload=excluded.payload,updated_at=now()",
+        )
+        .bind(&self.owner)
+        .bind(g)
+        .bind(project_id)
+        .bind(task_id)
+        .bind(run_payload)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO foundry_task_events(owner,galaxy,project_id,task_id,id,payload) \
+             VALUES($1,$2,$3,$4,$5,$6)",
+        )
+        .bind(&self.owner)
+        .bind(g)
+        .bind(project_id)
+        .bind(task_id)
+        .bind(event_id)
+        .bind(event_payload)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
     pub async fn record_foundry_task_checkpoint(
         &self,
         g: &str,

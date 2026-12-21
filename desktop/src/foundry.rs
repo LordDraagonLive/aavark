@@ -1,5 +1,6 @@
 use super::*;
 use chacha20poly1305::aead::{OsRng, rand_core::RngCore};
+use sha2::{Digest, Sha256};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -10,6 +11,7 @@ use tokio::process::Command;
 const MAX_TRACKED_FILES: usize = 4096;
 const MAX_SEARCH_HITS: usize = 128;
 const SEARCH_BATCH_SIZE: usize = 32;
+const MAX_RECOVERY_DIFF: usize = 131072;
 
 pub(crate) fn nonce() -> String {
     format!("{:016x}{:016x}", OsRng.next_u64(), OsRng.next_u64())
@@ -153,8 +155,11 @@ async fn snapshot(repo: &Path, head: &str, file: &str) -> Result<String> {
 }
 
 async fn checked_refs(repo: &Path, head: &str, references: &[Value]) -> Result<Vec<Value>> {
+    if references.len() > 4 {
+        return Err("reference limit".into());
+    }
     let mut refs = Vec::new();
-    for reference in references.iter().take(4) {
+    for reference in references {
         let path = reference["file"].as_str().ok_or("reference")?;
         let n = reference["line"]
             .as_u64()
@@ -170,6 +175,12 @@ async fn checked_refs(repo: &Path, head: &str, references: &[Value]) -> Result<V
             .collect::<String>();
         if reference["text"] != line {
             return Err("stale reference".into());
+        }
+        if refs
+            .iter()
+            .any(|existing: &Value| existing["path"] == path && existing["line"] == json!(n))
+        {
+            return Err("duplicate reference".into());
         }
         refs.push(json!({"path":path,"line":n,"text":line}));
     }
@@ -263,6 +274,47 @@ struct Change {
     record: Value,
 }
 
+fn review_diff(edits: &[Value]) -> String {
+    let mut diff = String::new();
+    for edit in edits {
+        let file = edit["file"].as_str().unwrap_or("");
+        let from = edit["from"].as_str().unwrap_or("");
+        let to = edit["to"].as_str().unwrap_or("");
+        let line = edit["line"].as_u64().unwrap_or(1);
+        let old_lines = from.lines().count().max(1);
+        let new_lines = to.lines().count().max(1);
+        diff.push_str(&format!(
+            "--- a/{file}\n+++ b/{file}\n@@ -{line},{old_lines} +{line},{new_lines} @@\n"
+        ));
+        append_diff_lines(&mut diff, '-', from);
+        append_diff_lines(&mut diff, '+', to);
+    }
+    diff
+}
+
+fn append_diff_lines(diff: &mut String, prefix: char, text: &str) {
+    for line in text.split_inclusive('\n') {
+        diff.push(prefix);
+        diff.push_str(line);
+        if !line.ends_with('\n') {
+            diff.push('\n');
+        }
+    }
+    if text.is_empty() {
+        diff.push(prefix);
+        diff.push('\n');
+    }
+}
+
+fn diff_digest(head: &str, diff: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut digest = Sha256::new();
+    digest.update(head.as_bytes());
+    digest.update([0]);
+    digest.update(diff.as_bytes());
+    format!("{:x}", digest.finalize())
+}
+
 fn goals(c: &Value) -> Result<&str> {
     c["goal"]
         .as_str()
@@ -315,23 +367,128 @@ async fn prepare(repo: &Path, c: &Value) -> Result<Change> {
         reviewed.push(json!({"file":file,"line":line,"from":from,"to":to}));
         entries.push((file.into(), after));
     }
+    let reference_values = c
+        .get("references")
+        .or_else(|| c.get("refs"))
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let references = checked_refs(repo, &head, reference_values).await?;
+    let is_trial_fixture = trial_fixture::validate_edit_paths(&entries)?;
+    if is_trial_fixture
+        && !references.iter().any(|reference| {
+            reference["path"] == trial_fixture::README
+                && reference["text"]
+                    .as_str()
+                    .is_some_and(|text| text.contains("TRIAL-01"))
+        })
+    {
+        return Err("trial fixture requires the TRIAL-01 source reference".into());
+    }
+    let mut record = json!({
+        "head":head,
+        "goal":goal,
+        "edits":reviewed,
+        "references":references,
+        "projectId":c["projectId"],
+        "taskId":c["taskId"]
+    });
+    let diff = review_diff(record["edits"].as_array().ok_or("edits")?);
+    record["diff"] = json!(diff);
+    record["diffDigest"] = json!(diff_digest(&head, &diff));
     Ok(Change {
         token: nonce(),
         head: head.clone(),
         entries,
-        record: json!({
-            "head":head,
-            "goal":goal,
-            "edits":reviewed,
-            "projectId":c["projectId"],
-            "taskId":c["taskId"]
-        }),
+        record,
     })
+}
+
+fn digest(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+async fn worktree_fingerprint(dir: &Path) -> Result<Value> {
+    let diff = git(
+        dir,
+        &[
+            "diff",
+            "--binary",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--unified=0",
+            "HEAD",
+        ],
+    )
+    .await?;
+    if diff.len() > MAX_RECOVERY_DIFF {
+        return Err("recovery diff exceeds the supported limit".into());
+    }
+    let status = git(
+        dir,
+        &[
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--untracked-files=all",
+            "--no-renames",
+        ],
+    )
+    .await?;
+    let changed = git(dir, &["diff", "--name-only", "-z", "HEAD"]).await?;
+    let untracked = git(dir, &["ls-files", "--others", "--exclude-standard", "-z"]).await?;
+    Ok(json!({
+        "diff":diff,
+        "diffSha256":digest(diff.as_bytes()),
+        "statusSha256":digest(status.as_bytes()),
+        "changedFiles":changed.split_terminator('\0').collect::<Vec<_>>(),
+        "untrackedFiles":untracked.split_terminator('\0').collect::<Vec<_>>()
+    }))
+}
+
+fn listed_files(dir: &Path) -> Result<Vec<String>> {
+    fn walk(root: &Path, current: &Path, files: &mut Vec<String>) -> Result<()> {
+        for entry in fs::read_dir(current)? {
+            let entry = entry?;
+            let path = entry.path();
+            let relative = path.strip_prefix(root)?;
+            if relative == Path::new(".git") {
+                continue;
+            }
+            let metadata = fs::symlink_metadata(&path)?;
+            if metadata.file_type().is_symlink() {
+                files.push(relative.to_string_lossy().into_owned());
+            } else if metadata.is_dir() {
+                walk(root, &path, files)?;
+            } else {
+                files.push(relative.to_string_lossy().replace('\\', "/"));
+            }
+        }
+        Ok(())
+    }
+    let mut files = Vec::new();
+    walk(dir, dir, &mut files)?;
+    files.sort();
+    Ok(files)
 }
 
 async fn verify(dir: &Path, root: &Path, item: &Change) -> Result<()> {
     if dir.parent() != Some(root) || git(dir, &["rev-parse", "HEAD"]).await?.trim() != item.head {
         return Err("changed".into());
+    }
+    if let Some(expected) = item.record["worktreeDiffSha256"].as_str() {
+        let current = worktree_fingerprint(dir).await?;
+        let mut expected_files: Vec<_> =
+            item.entries.iter().map(|(file, _)| file.clone()).collect();
+        expected_files.sort();
+        if current["diffSha256"] != expected
+            || current["statusSha256"] != item.record["worktreeStatusSha256"]
+            || current["changedFiles"] != json!(expected_files)
+            || current["untrackedFiles"] != json!([])
+            || listed_files(dir)? != expected_files
+        {
+            return Err("worktree changed; review the actual diff again".into());
+        }
     }
     for (file, after) in &item.entries {
         let path = dir.join(file);
@@ -343,6 +500,255 @@ async fn verify(dir: &Path, root: &Path, item: &Change) -> Result<()> {
         }
     }
     Ok(())
+}
+
+async fn save_task_run(
+    db: &storage::Database,
+    project_id: &str,
+    record: &Value,
+    phase: &str,
+    pending_step: Option<&str>,
+    directory: Option<&Path>,
+    report: Option<&Value>,
+    checkpoint_id: Option<&str>,
+) -> Result<()> {
+    let task_id = record["taskId"].as_str().ok_or("task run id")?;
+    let reviewed = json!({
+        "acceptedCriteria":record["goal"],
+        "sourceReferences":record["references"],
+        "baseHead":record["head"],
+        "edits":record["edits"]
+    });
+    let review_hash = digest(serde_json::to_string(&reviewed)?.as_bytes());
+    let previous = db
+        .foundry_task_run("development", project_id, task_id)
+        .await?;
+    let previous_is_same = previous
+        .as_ref()
+        .is_some_and(|run| run["reviewSha256"] == review_hash);
+    let run_id = if previous_is_same {
+        previous
+            .as_ref()
+            .and_then(|run| run["runId"].as_str())
+            .ok_or("task run identity")?
+            .to_owned()
+    } else {
+        nonce()
+    };
+    let directory = directory
+        .map(|path| path.to_string_lossy().into_owned())
+        .or_else(|| {
+            previous
+                .as_ref()
+                .filter(|_| previous_is_same)
+                .and_then(|run| run["worktree"].as_str().map(str::to_owned))
+        });
+    let mut run = json!({
+        "version":1,
+        "runId":run_id,
+        "projectId":project_id,
+        "taskId":task_id,
+        "reviewSha256":review_hash,
+        "acceptedCriteria":record["goal"],
+        "sourceReferences":record["references"],
+        "baseHead":record["head"],
+        "reviewedEdits":record["edits"],
+        "phase":phase,
+        "pendingStep":pending_step,
+        "worktree":directory,
+        "worktreeDiffSha256":record["worktreeDiffSha256"].as_str()
+            .or_else(|| previous.as_ref().filter(|_| previous_is_same).and_then(|run| run["worktreeDiffSha256"].as_str())),
+        "worktreeStatusSha256":record["worktreeStatusSha256"].as_str()
+            .or_else(|| previous.as_ref().filter(|_| previous_is_same).and_then(|run| run["worktreeStatusSha256"].as_str())),
+        "checkpointId":checkpoint_id
+    });
+    if let Some(report) = report {
+        run["checkReport"] = report.clone();
+    } else if previous_is_same
+        && let Some(previous_report) = previous.as_ref().and_then(|run| run.get("checkReport"))
+    {
+        run["checkReport"] = previous_report.clone();
+    }
+    db.record_foundry_task_run(
+        "development",
+        project_id,
+        task_id,
+        &run,
+        &nonce(),
+        &json!({
+            "kind":"run_state",
+            "runId":run_id,
+            "phase":phase,
+            "pendingStep":pending_step,
+            "text":format!("Recoverable run state saved: {phase}.")
+        }),
+    )
+    .await
+}
+
+pub async fn inspect_task_run(
+    repo: &Path,
+    worktree_root: &Path,
+    task: &Value,
+    run: &Value,
+    permissions: &Value,
+) -> Result<Value> {
+    let project_id = task["projectId"].as_str().ok_or("task project")?;
+    let task_id = task["id"].as_str().ok_or("task id")?;
+    if run["version"] != 1
+        || run["projectId"] != project_id
+        || run["taskId"] != task_id
+        || !tasks::valid_revision(run["baseHead"].as_str().ok_or("run revision")?)
+        || run["runId"]
+            .as_str()
+            .is_none_or(|id| id.len() != 32 || !id.bytes().all(|byte| byte.is_ascii_hexdigit()))
+    {
+        return Err("invalid task run record".into());
+    }
+    let has_read = projects::granted(permissions, "read");
+    if !has_read {
+        return Ok(json!({
+            "runId":run["runId"],
+            "phase":run["phase"],
+            "pendingStep":run["pendingStep"],
+            "approvalRestored":false,
+            "permissionGranted":false,
+            "worktreeState":"not_inspected",
+            "reason":"Read permission is revoked; the worktree and project revision were not inspected."
+        }));
+    }
+    let current_head = git(repo, &["rev-parse", "HEAD"]).await?.trim().to_owned();
+    if !tasks::valid_revision(&current_head) {
+        return Err("invalid project revision".into());
+    }
+    let pending_step = run["pendingStep"].as_str();
+    let required = match pending_step {
+        Some("edit") => Some("propose"),
+        Some("check" | "checkpoint") => Some("check"),
+        Some(_) | None => None,
+    };
+    let permission_granted =
+        required.is_none_or(|capability| projects::granted(permissions, capability));
+    let criteria_unchanged = run["acceptedCriteria"] == task["plan"];
+    let project_head_moved = current_head != run["baseHead"];
+    let mut recovery = json!({
+        "runId":run["runId"],
+        "phase":run["phase"],
+        "pendingStep":run["pendingStep"],
+        "approvalRestored":false,
+        "permissionGranted":permission_granted,
+        "criteriaUnchanged":criteria_unchanged,
+        "projectHeadMoved":project_head_moved,
+        "baseHead":run["baseHead"],
+        "currentHead":current_head,
+        "requiresFreshReview":!criteria_unchanged || project_head_moved,
+        "worktreeState":"not_inspected"
+    });
+    if has_read {
+        recovery["acceptedCriteria"] = run["acceptedCriteria"].clone();
+        recovery["sourceReferences"] = run["sourceReferences"].clone();
+        recovery["reviewedEdits"] = run["reviewedEdits"].clone();
+        if !criteria_unchanged {
+            recovery["worktreeState"] = json!("criteria_changed");
+        } else if project_head_moved {
+            recovery["worktreeState"] = json!("project_head_moved");
+        }
+        if let Some(directory) = run["worktree"].as_str() {
+            let path = PathBuf::from(directory);
+            if !path.is_absolute() {
+                recovery["worktreeState"] = json!("invalid_path");
+                recovery["requiresFreshReview"] = json!(true);
+            } else if !path.exists() {
+                recovery["worktreeState"] = json!("missing");
+                recovery["requiresFreshReview"] = json!(true);
+            } else {
+                let expected_root = worktree_root.canonicalize()?;
+                let actual_path = path.canonicalize()?;
+                if actual_path.parent() != Some(expected_root.as_path()) || !actual_path.is_dir() {
+                    recovery["worktreeState"] = json!("invalid_path");
+                    recovery["requiresFreshReview"] = json!(true);
+                } else {
+                    let top = git(&actual_path, &["rev-parse", "--show-toplevel"])
+                        .await?
+                        .trim()
+                        .to_owned();
+                    let actual_top = PathBuf::from(top).canonicalize()?;
+                    let project_common = git(
+                        repo,
+                        &["rev-parse", "--path-format=absolute", "--git-common-dir"],
+                    )
+                    .await?;
+                    let worktree_common = git(
+                        &actual_path,
+                        &["rev-parse", "--path-format=absolute", "--git-common-dir"],
+                    )
+                    .await?;
+                    if actual_top != actual_path
+                        || PathBuf::from(project_common.trim()).canonicalize()?
+                            != PathBuf::from(worktree_common.trim()).canonicalize()?
+                    {
+                        recovery["worktreeState"] = json!("wrong_project");
+                        recovery["requiresFreshReview"] = json!(true);
+                    } else {
+                        let worktree_head = git(&actual_path, &["rev-parse", "HEAD"])
+                            .await?
+                            .trim()
+                            .to_owned();
+                        let fingerprint = worktree_fingerprint(&actual_path).await?;
+                        let mut expected_files: Vec<String> = run["reviewedEdits"]
+                            .as_array()
+                            .ok_or("reviewed edits")?
+                            .iter()
+                            .map(|edit| {
+                                edit["file"]
+                                    .as_str()
+                                    .map(str::to_owned)
+                                    .ok_or_else(|| "file".into())
+                            })
+                            .collect::<Result<_>>()?;
+                        expected_files.sort();
+                        let actual_files = listed_files(&actual_path)?;
+                        let unchanged = worktree_head == run["baseHead"]
+                            && fingerprint["diffSha256"] == run["worktreeDiffSha256"]
+                            && fingerprint["statusSha256"] == run["worktreeStatusSha256"]
+                            && fingerprint["changedFiles"] == json!(expected_files)
+                            && fingerprint["untrackedFiles"] == json!([])
+                            && actual_files == expected_files;
+                        if !unchanged {
+                            recovery["worktreeState"] = json!("changed");
+                        } else if criteria_unchanged && !project_head_moved {
+                            recovery["worktreeState"] = json!("unchanged");
+                        }
+                        recovery["worktreeHead"] = json!(worktree_head);
+                        recovery["worktree"] = json!(actual_path);
+                        recovery["actualFiles"] = json!(actual_files);
+                        recovery["actualDiffSha256"] = fingerprint["diffSha256"].clone();
+                        recovery["statusSha256"] = fingerprint["statusSha256"].clone();
+                        recovery["requiresFreshReview"] =
+                            json!(!unchanged || !criteria_unchanged || project_head_moved);
+                        recovery["actualDiff"] = fingerprint["diff"].clone();
+                    }
+                }
+            }
+        } else {
+            recovery["worktreeState"] = json!(if !criteria_unchanged {
+                "criteria_changed"
+            } else if project_head_moved {
+                "project_head_moved"
+            } else {
+                "not_created"
+            });
+        }
+    }
+    if !permission_granted {
+        recovery["reason"] =
+            json!("The grant required for the pending step is revoked; no approval was restored.");
+    } else if recovery["requiresFreshReview"] == true {
+        recovery["reason"] = json!(
+            "The saved worktree or base revision diverged. Review a new diff before continuing."
+        );
+    }
+    Ok(recovery)
 }
 
 pub struct Foundry {
@@ -423,6 +829,9 @@ impl Foundry {
             if c["token"] != item.token {
                 return Err("expired".into());
             }
+            if git(repo, &["rev-parse", "HEAD"]).await?.trim() != item.head {
+                return Err("changed".into());
+            }
             verify(&dir, root, &item).await?;
             let mut args = vec![
                 "diff",
@@ -435,7 +844,12 @@ impl Foundry {
             args.extend(item.entries.iter().map(|(f, _)| f.as_str()));
             git(&dir, &args).await?;
             let mut outcome =
-                if item.entries.iter().any(|(f, _)| {
+                if trial_fixture::is_trial_batch(&item.entries) {
+                    trial_fixture::validate_base(repo, &item.head).await?;
+                    let rust = trial_fixture::check(&item.entries).await?;
+                    let svelte = compile_check(&item).await?;
+                    trial_fixture::report(&item.record, rust, svelte)
+                } else if item.entries.iter().any(|(f, _)| {
                     f.ends_with(".svelte") || f.ends_with(".mjs") || f.ends_with(".json")
                 }) {
                     compile_check(&item).await?
@@ -479,6 +893,8 @@ impl Foundry {
                     outcome = result;
                 }
             }
+            outcome["baseRevision"] = json!(item.head);
+            outcome["diffDigest"] = item.record["diffDigest"].clone();
             if outcome["ok"] != true {
                 let token = nonce();
                 self.failed = Some((token.clone(), item.record, outcome.clone()));
@@ -530,6 +946,9 @@ impl Foundry {
             output.write_all(after.as_bytes())?;
             output.sync_all()?;
         }
+        let fingerprint = worktree_fingerprint(&dir).await?;
+        item.record["worktreeDiffSha256"] = fingerprint["diffSha256"].clone();
+        item.record["worktreeStatusSha256"] = fingerprint["statusSha256"].clone();
         item.token = nonce();
         let result = json!({"directory":dir,"check":item.token,"review":item.record});
         self.check = Some((dir, item));
@@ -611,9 +1030,50 @@ impl Foundry {
         if project_id.len() != 32 || !project_id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return Err("project scope".into());
         }
+        let action = request["action"].as_str().ok_or("action")?;
+        let project = db
+            .project(g, &project_id)
+            .await?
+            .ok_or("project not registered")?;
+        if !projects::allows(&project, action) {
+            *self = Self::default();
+            return Err("project permission revoked".into());
+        }
         self.bind_scope(&project_id, &request["taskId"])?;
         request["projectId"] = json!(project_id);
         let c = &request;
+        if c["action"] == "preview"
+            && let Some(task_id) = c["taskId"].as_str()
+        {
+            let task = db
+                .foundry_task(g, &project_id, task_id)
+                .await?
+                .ok_or("task not found")?;
+            if task["status"] != "active"
+                || c["goal"].as_str().map(str::trim) != task["plan"].as_str().map(str::trim)
+            {
+                return Err("preview criteria must match the active task's accepted plan".into());
+            }
+            if !projects::granted(&project, "read") {
+                *self = Self::default();
+                return Err("task-bound previews require the current project read grant".into());
+            }
+            if c["refs"].as_array().is_none_or(Vec::is_empty) {
+                return Err("task-bound previews require scoped source references".into());
+            }
+            if db
+                .foundry_task_run(g, &project_id, task_id)
+                .await?
+                .is_some_and(|run| {
+                    !matches!(
+                        run["phase"].as_str(),
+                        Some("awaiting_edit" | "checkpointed")
+                    )
+                })
+            {
+                return Err("another task run is awaiting recovery or review".into());
+            }
+        }
         match c["action"].as_str() {
             Some("repair") => {
                 if c["model"] != pin.value() || c["classification"] != "internal" {
@@ -841,6 +1301,9 @@ impl Foundry {
                 if c["token"] != item.token {
                     return Err("expired".into());
                 }
+                if git(repo, &["rev-parse", "HEAD"]).await?.trim() != item.head {
+                    return Err("changed".into());
+                }
                 verify(&dir, root, &item).await?;
                 if item.record["baseline"] == true {
                     return Err("baseline".into());
@@ -894,6 +1357,25 @@ impl Foundry {
                         );
                     }
                 }
+                if c["taskId"].as_str().is_some() {
+                    if let Err(error) = save_task_run(
+                        db,
+                        &project_id,
+                        &item.record,
+                        "checkpointed",
+                        None,
+                        Some(&dir),
+                        Some(&item.record["report"]),
+                        Some(&id),
+                    )
+                    .await
+                    {
+                        task_warning = Some(
+                            "Source checkpoint was saved, but its recoverable task state could not be updated.",
+                        );
+                        eprintln!("Could not update recoverable Foundry task state: {error}");
+                    }
+                }
                 if item.entries.len() == 1
                     && item.entries[0].0 == native::FILE
                     && item.record["report"]["native"] == 66
@@ -943,15 +1425,101 @@ impl Foundry {
             _ => {
                 let action = c["action"].as_str().ok_or("action")?;
                 let mut result = self.handle(g, c, repo, root).await?;
+                let completed = result.clone();
+                if c["taskId"].as_str().is_some() {
+                    let report = completed["report"].clone();
+                    let saved = match action {
+                        "preview" => match self.pending.as_ref() {
+                            Some(item) => Some(
+                                save_task_run(
+                                    db,
+                                    &project_id,
+                                    &item.record,
+                                    "awaiting_edit",
+                                    Some("edit"),
+                                    None,
+                                    None,
+                                    None,
+                                )
+                                .await,
+                            ),
+                            None => None,
+                        },
+                        "apply" => match self.check.as_ref() {
+                            Some((dir, item)) => Some(
+                                save_task_run(
+                                    db,
+                                    &project_id,
+                                    &item.record,
+                                    "awaiting_check",
+                                    Some("check"),
+                                    Some(dir),
+                                    None,
+                                    None,
+                                )
+                                .await,
+                            ),
+                            None => None,
+                        },
+                        "check" if result["passed"] == true => match self.checked.as_ref() {
+                            Some((dir, item)) => Some(
+                                save_task_run(
+                                    db,
+                                    &project_id,
+                                    &item.record,
+                                    "awaiting_checkpoint",
+                                    Some("checkpoint"),
+                                    Some(dir),
+                                    Some(&report),
+                                    None,
+                                )
+                                .await,
+                            ),
+                            None => None,
+                        },
+                        "check" if result["passed"] == false => match self.failed.as_ref() {
+                            Some((_, record, _)) => Some(
+                                save_task_run(
+                                    db,
+                                    &project_id,
+                                    record,
+                                    "check_failed",
+                                    Some("edit"),
+                                    None,
+                                    Some(&report),
+                                    None,
+                                )
+                                .await,
+                            ),
+                            None => None,
+                        },
+                        _ => None,
+                    };
+                    if let Some(Err(error)) = saved {
+                        eprintln!("Could not persist recoverable Foundry task state: {error}");
+                        if action == "preview" {
+                            self.pending = None;
+                        } else if action == "apply" {
+                            self.check = None;
+                        } else if action == "check" {
+                            self.checked = None;
+                            self.failed = None;
+                        }
+                        result = json!({
+                            "error":"Recovery state was not saved. No further approval is available; preserve the worktree and inspect the task activity before continuing.",
+                            "directory":result["directory"]
+                        });
+                    }
+                }
                 if let Some(task_id) = c["taskId"].as_str() {
                     let task_event = match action {
-                        "apply" => result["directory"].as_str().map(|directory| {
+                        "apply" => completed["directory"].as_str().map(|directory| {
                             json!({"kind":"worktree_created","text":"Isolated Foundry worktree created.","directory":directory})
                         }),
                         "check" => Some(json!({
-                            "kind":if result["passed"] == true {"check_passed"} else {"check_failed"},
+                            "kind":if completed["passed"] == true {"check_passed"} else {"check_failed"},
                             "text":"Owner-approved candidate check finished.",
-                            "report":{"file":result["report"]["file"],"line":result["report"]["line"],"reason":result["report"]["reason"]}
+                            "report":result["report"]
                         })),
                         _ => None,
                     };
@@ -1200,8 +1768,11 @@ mod tests {
         .await?["task"]
             .clone();
         let task_two_id = task_two["id"].as_str().ok_or("task id")?.to_owned();
-        assert_eq!(task_one["status"], "active");
-        assert_eq!(task_two["status"], "active");
+        assert_eq!(task_one["status"], "idle");
+        assert_eq!(task_two["status"], "idle");
+        let started_task = tasks::start(&db, &registered_id, &task_one_id).await?["task"].clone();
+        assert_eq!(started_task["status"], "active");
+        assert!(tasks::start(&db, &registered_id, &task_one_id).await.is_err());
         let retained_worktree = root.join("retained-task-worktree");
         fs::create_dir(&retained_worktree)?;
         db.append_foundry_task_event(
@@ -1470,7 +2041,16 @@ mod tests {
         assert_eq!(persisted_task["progress"], task_marker);
         let blocked_task = tasks::set_status(&db, &registered_id, &task_one_id, "blocked").await?;
         assert_eq!(blocked_task["task"]["status"], "blocked");
-        let resumed_task = tasks::resume(&db, &registered_id, &task_one_id, &task_repo).await?;
+        let task_permissions = json!({"permissions":{"read":true,"propose":true,"check":true}});
+        let resumed_task = tasks::resume(
+            &db,
+            &registered_id,
+            &task_one_id,
+            &task_repo,
+            &root,
+            &task_permissions,
+        )
+        .await?;
         assert_eq!(resumed_task["task"]["status"], "active");
         let cancelled = tasks::set_status(&db, &registered_id, &task_two_id, "cancelled").await?;
         assert_eq!(cancelled["task"]["status"], "cancelled");
@@ -1498,7 +2078,15 @@ mod tests {
             .await?
             .trim()
             .to_owned();
-        let stale_result = tasks::resume(&db, &registered_id, &stale_task_id, &task_repo).await?;
+        let stale_result = tasks::resume(
+            &db,
+            &registered_id,
+            &stale_task_id,
+            &task_repo,
+            &root,
+            &task_permissions,
+        )
+        .await?;
         assert!(stale_result["error"].is_string());
         assert_eq!(stale_result["task"]["status"], "stale");
         assert_eq!(stale_result["task"]["currentHead"], new_head);
@@ -1554,6 +2142,339 @@ mod tests {
         );
         Ok(())
     }
+
+    #[tokio::test]
+    #[ignore = "Run desktop/handover.py --recovery with disposable PostgreSQL"]
+    async fn recoverable_task_run_persistence() -> Result<()> {
+        let root = PathBuf::from(std::env::var("AARVAK_ROOT")?);
+        assert!(
+            root.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("aarvak-handover-")
+        );
+        fs::create_dir_all(&root)?;
+        let owner = "e".repeat(64);
+        let mut keys = Zeroizing::new(vec![0; 96]);
+        OsRng.fill_bytes(&mut keys);
+        let db = storage::Database::connect(owner.clone(), keys.clone()).await?;
+        let g = "development";
+        projects::list(&db, g).await?;
+        let repo = root.join("recovery-project");
+        fs::create_dir_all(repo.join("src"))?;
+        fs::create_dir(repo.join("tests"))?;
+        git(&repo, &["init"]).await?;
+        fs::write(
+            repo.join("README.md"),
+            "Synthetic requirement: trim inputs and preserve empty-input rejection.\n",
+        )?;
+        fs::write(
+            repo.join("src/lib.rs"),
+            "pub mod service;\npub fn valid(value: &str) -> bool { !value.is_empty() }\n",
+        )?;
+        fs::write(
+            repo.join("src/service.rs"),
+            "pub fn accepted(value: &str) -> bool { !value.is_empty() }\n",
+        )?;
+        fs::write(
+            repo.join("tests/regression.rs"),
+            "#[test]\nfn empty_and_whitespace_inputs_are_rejected() {\n    assert!(!crate::candidate::valid(\"\"));\n    assert!(!crate::candidate::valid(\"  \\t\"));\n    assert!(!crate::candidate::service::accepted(\"\"));\n    assert!(!crate::candidate::service::accepted(\"  \\t\"));\n}\n",
+        )?;
+        git(&repo, &["add", "."]).await?;
+        git(
+            &repo,
+            &[
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "-m",
+                "synthetic recovery base",
+            ],
+        )
+        .await?;
+        let registration = projects::register(
+            &db,
+            g,
+            "Synthetic recovery project",
+            repo.to_str().ok_or("project path")?,
+        )
+        .await?;
+        let project_id = registration["project"]["id"]
+            .as_str()
+            .ok_or("project id")?
+            .to_owned();
+        let permissions = json!({"read":true,"propose":true,"check":true});
+        let project =
+            projects::set_permissions(&db, g, &project_id, &permissions).await?["project"].clone();
+        let head = git(&repo, &["rev-parse", "HEAD"]).await?.trim().to_owned();
+        let regression = repo.join("tests/regression.rs");
+        let harness = root.join("recovery-harness.rs");
+        let run_regression = |source_root: &Path, binary: &Path| -> Result<std::process::Output> {
+            fs::write(
+                &harness,
+                format!(
+                    "#[path = {:?}] mod candidate;\n#[path = {:?}] mod regression;\n",
+                    source_root.join("lib.rs").to_string_lossy(),
+                    regression.to_string_lossy()
+                ),
+            )?;
+            let compile = std::process::Command::new("rustc")
+                .args([
+                    "--test",
+                    harness.to_str().ok_or("harness path")?,
+                    "-o",
+                    binary.to_str().ok_or("test binary path")?,
+                ])
+                .output()?;
+            if !compile.status.success() {
+                return Err(format!(
+                    "synthetic regression compile failed: {}",
+                    String::from_utf8_lossy(&compile.stderr)
+                )
+                .into());
+            }
+            Ok(std::process::Command::new(binary).output()?)
+        };
+        let baseline = run_regression(&repo.join("src"), &root.join("regression-before.exe"))?;
+        assert!(
+            !baseline.status.success(),
+            "the independent whitespace regression should fail before the candidate change"
+        );
+        println!("Starting behavior reproduced: independent whitespace regression failed.");
+        let criteria = "Trim input consistently in both Rust modules and retain the independent regression test.";
+        let task = tasks::create(
+            &db,
+            &project_id,
+            &repo,
+            "Synthetic recoverable change",
+            criteria,
+        )
+        .await?["task"]
+            .clone();
+        let task_id = task["id"].as_str().ok_or("task id")?.to_owned();
+        tasks::start(&db, &project_id, &task_id).await?;
+        tasks::progress(
+            &db,
+            &project_id,
+            &task_id,
+            "Two Rust modules are scoped; the separate regression test remains unchanged.",
+        )
+        .await?;
+
+        let worktree_root = root.join(&owner);
+        let pin = models::Pin::default();
+        let mut foundry = Foundry::default();
+        let preview = foundry
+            .dispatch(
+                g,
+                &json!({
+                    "action":"preview",
+                    "projectId":project_id,
+                    "taskId":task_id,
+                    "head":head,
+                    "goal":criteria,
+                    "confirmed":true,
+                    "refs":[{"file":"README.md","line":1,"text":"Synthetic requirement: trim inputs and preserve empty-input rejection."}],
+                    "edits":[
+                        {"file":"src/lib.rs","from":"!value.is_empty()","to":"!value.trim().is_empty()"},
+                        {"file":"src/service.rs","from":"!value.is_empty()","to":"!value.trim().is_empty()"}
+                    ]
+                }),
+                &repo,
+                &worktree_root,
+                &db,
+                &pin,
+            )
+            .await?;
+        let after_preview = db
+            .foundry_task_run(g, &project_id, &task_id)
+            .await?
+            .ok_or("saved preview")?;
+        assert_eq!(after_preview["pendingStep"], "edit");
+        assert_eq!(after_preview["acceptedCriteria"], criteria);
+        assert_eq!(
+            after_preview["sourceReferences"].as_array().unwrap().len(),
+            1
+        );
+        assert_eq!(after_preview["reviewedEdits"].as_array().unwrap().len(), 2);
+        assert!(after_preview.get("token").is_none());
+        let applied = foundry
+            .dispatch(
+                g,
+                &json!({
+                    "action":"apply",
+                    "projectId":project_id,
+                    "taskId":task_id,
+                    "token":preview["token"]
+                }),
+                &repo,
+                &worktree_root,
+                &db,
+                &pin,
+            )
+            .await?;
+        assert_ne!(preview["token"], applied["check"]);
+        let worktree = PathBuf::from(applied["directory"].as_str().ok_or("worktree")?);
+        let fixed = run_regression(&worktree.join("src"), &root.join("regression-after.exe"))?;
+        assert!(
+            fixed.status.success(),
+            "the independent regression did not pass after the two-file change: {}",
+            String::from_utf8_lossy(&fixed.stdout)
+        );
+        assert_eq!(
+            fs::read_to_string(&regression)?,
+            "#[test]\nfn empty_and_whitespace_inputs_are_rejected() {\n    assert!(!crate::candidate::valid(\"\"));\n    assert!(!crate::candidate::valid(\"  \\t\"));\n    assert!(!crate::candidate::service::accepted(\"\"));\n    assert!(!crate::candidate::service::accepted(\"  \\t\"));\n}\n"
+        );
+        let saved_run = db
+            .foundry_task_run(g, &project_id, &task_id)
+            .await?
+            .ok_or("saved run")?;
+        assert_eq!(saved_run["pendingStep"], "check");
+        assert_eq!(saved_run["phase"], "awaiting_check");
+        assert_eq!(
+            saved_run["worktreeDiffSha256"],
+            applied["review"]["worktreeDiffSha256"]
+        );
+        assert!(saved_run.get("check").is_none());
+        assert!(saved_run.get("token").is_none());
+        let old_check = applied["check"].clone();
+
+        drop(foundry);
+        db.pool.close().await;
+        drop(db);
+        let db = storage::Database::connect(owner.clone(), keys.clone()).await?;
+        let mut restarted = Foundry::default();
+        let resumed =
+            tasks::resume(&db, &project_id, &task_id, &repo, &worktree_root, &project).await?;
+        assert_eq!(
+            resumed["task"]["progress"],
+            "Two Rust modules are scoped; the separate regression test remains unchanged."
+        );
+        assert_eq!(resumed["task"]["recovery"]["worktreeState"], "unchanged");
+        assert_eq!(resumed["task"]["recovery"]["pendingStep"], "check");
+        assert_eq!(resumed["task"]["recovery"]["approvalRestored"], false);
+        assert!(
+            resumed["task"]["recovery"]["actualDiff"]
+                .as_str()
+                .unwrap()
+                .contains("src/lib.rs")
+        );
+        assert!(
+            resumed["task"]["recovery"]["actualDiff"]
+                .as_str()
+                .unwrap()
+                .contains("src/service.rs")
+        );
+        assert!(
+            !resumed["task"]["recovery"]["actualDiff"]
+                .as_str()
+                .unwrap()
+                .contains("tests/regression.rs")
+        );
+        assert!(
+            restarted
+                .dispatch(
+                    g,
+                    &json!({
+                        "action":"check",
+                        "projectId":project_id,
+                        "taskId":task_id,
+                        "token":old_check
+                    }),
+                    &repo,
+                    &worktree_root,
+                    &db,
+                    &pin,
+                )
+                .await
+                .is_err()
+        );
+        assert!(
+            db.foundry_task_run(g, &"f".repeat(32), &task_id)
+                .await?
+                .is_none()
+        );
+
+        let revoked = projects::set_permissions(
+            &db,
+            g,
+            &project_id,
+            &json!({"read":true,"propose":true,"check":false}),
+        )
+        .await?["project"]
+            .clone();
+        let denied_resume =
+            tasks::resume(&db, &project_id, &task_id, &repo, &worktree_root, &revoked).await?;
+        assert!(denied_resume["error"].is_string());
+        assert_eq!(
+            denied_resume["task"]["recovery"]["permissionGranted"],
+            false
+        );
+        let project =
+            projects::set_permissions(&db, g, &project_id, &permissions).await?["project"].clone();
+
+        fs::write(worktree.join("src/lib.rs"), "preserved owner edit\n")?;
+        let changed =
+            tasks::resume(&db, &project_id, &task_id, &repo, &worktree_root, &project).await?;
+        assert_eq!(changed["task"]["recovery"]["worktreeState"], "changed");
+        assert_eq!(changed["task"]["recovery"]["requiresFreshReview"], true);
+        assert_eq!(
+            fs::read_to_string(worktree.join("src/lib.rs"))?,
+            "preserved owner edit\n"
+        );
+
+        fs::write(
+            repo.join("README.md"),
+            "Synthetic requirement changed after the task base.\n",
+        )?;
+        git(&repo, &["add", "README.md"]).await?;
+        git(
+            &repo,
+            &[
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "-m",
+                "move project head",
+            ],
+        )
+        .await?;
+        let moved =
+            tasks::resume(&db, &project_id, &task_id, &repo, &worktree_root, &project).await?;
+        assert!(moved["error"].is_string());
+        assert_eq!(moved["task"]["status"], "stale");
+        assert_eq!(moved["task"]["recovery"]["projectHeadMoved"], true);
+        assert_eq!(
+            fs::read_to_string(worktree.join("src/lib.rs"))?,
+            "preserved owner edit\n"
+        );
+        let cancelled = tasks::set_status(&db, &project_id, &task_id, "cancelled").await?;
+        assert_eq!(cancelled["task"]["status"], "cancelled");
+        assert_eq!(
+            fs::read_to_string(worktree.join("src/lib.rs"))?,
+            "preserved owner edit\n"
+        );
+        tasks::remove(&db, &project_id, &task_id).await?;
+        assert!(
+            db.foundry_task_run(g, &project_id, &task_id)
+                .await?
+                .is_none()
+        );
+        assert_eq!(
+            fs::read_to_string(worktree.join("src/lib.rs"))?,
+            "preserved owner edit\n"
+        );
+        println!(
+            "PASS recoverable task run persisted across database restart, denied replay/revocation/cross-project access, reported divergence and preserved cancelled worktree"
+        );
+        db.pool.close().await;
+        Ok(())
+    }
+
     #[tokio::test]
     #[ignore = "Run desktop/handover.py --crate with disposable PostgreSQL and native Ollama"]
     async fn crate_repair_trial() -> Result<()> {
@@ -2039,6 +2960,9 @@ mod tests {
         OsRng.fill_bytes(&mut keys);
         let db = storage::Database::connect(owner.clone(), keys.clone()).await?;
         let g = "development";
+        let project = projects::register(&db, g, "Handover project", repo.to_str().ok_or("repo path")?).await?;
+        let project_id = project["project"]["id"].as_str().ok_or("project id")?.to_owned();
+        projects::set_permissions(&db, g, &project_id, &json!({"read":true,"propose":true,"check":true})).await?;
         let pin = models::Pin::default();
         let mut f = Foundry::default();
         let head = git(&repo, &["rev-parse", "HEAD"]).await?.trim().to_owned();
@@ -2054,6 +2978,8 @@ mod tests {
                 )
             };
             let request = json!({"action":"suggest","file":file,"head":head,"model":pin.value(),"classification":"internal","from":old,"goal":goal,"confirmed":true,"refs":[]});
+            let mut request = request;
+            request["projectId"] = json!(project_id);
             let r = f.dispatch(g, &request, &repo, &dir, &db, &pin).await?;
             let label = r["proposal"].as_str().unwrap().trim();
             assert!(
@@ -2072,6 +2998,7 @@ mod tests {
         }
         println!("Bernard proposed and matched: {expected}");
         let mut request = json!({"action":"preview","head":head,"goal":"Explain committed files in the label and match its assertion","confirmed":true,"edits":edits});
+        request["projectId"] = json!(project_id);
         let mut saved = String::new();
         for good in [false, true] {
             request["edits"][1]["to"] = if good {
@@ -2080,13 +3007,13 @@ mod tests {
                 json!("Missing label")
             };
             let review = f.dispatch(g, &request, &repo, &dir, &db, &pin).await?;
-            let apply = json!({"action":"apply","token":review["token"]});
+            let apply = json!({"action":"apply","token":review["token"],"projectId":project_id});
             let applied = f.dispatch(g, &apply, &repo, &dir, &db, &pin).await?;
             assert!(f.dispatch(g, &apply, &repo, &dir, &db, &pin).await.is_err());
-            let check = json!({"action":"check","token":applied["check"]});
+            let check = json!({"action":"check","token":applied["check"],"projectId":project_id});
             let checked = f.dispatch(g, &check, &repo, &dir, &db, &pin).await?;
             assert_eq!(checked["passed"], good, "{checked}");
-            let approve = json!({"action":"checkpoint","token":checked["checkpoint"]});
+            let approve = json!({"action":"checkpoint","token":checked["checkpoint"],"projectId":project_id});
             if !good {
                 assert!(
                     f.dispatch(g, &approve, &repo, &dir, &db, &pin)
@@ -2109,11 +3036,13 @@ mod tests {
         drop(db);
         let db = storage::Database::connect(owner, keys).await?;
         let mut f = Foundry::default();
-        assert_eq!(db.development_notes(g, None).await?.len(), 1);
+        assert_eq!(db.development_notes_in_project(g, &project_id, None).await?.len(), 1);
         for action in ["restore", "baseline"] {
             let request = json!({"action":action,"id":saved});
+            let mut request = request;
+            request["projectId"] = json!(project_id);
             let review = f.dispatch(g, &request, &repo, &dir, &db, &pin).await?;
-            let apply = json!({"action":"apply","token":review["token"]});
+            let apply = json!({"action":"apply","token":review["token"],"projectId":project_id});
             let applied = f.dispatch(g, &apply, &repo, &dir, &db, &pin).await?;
             let candidate = Path::new(applied["directory"].as_str().unwrap());
             for (name, source) in [("Foundry.svelte", ui), ("foundry.check.json", fixture)] {
@@ -2142,6 +3071,202 @@ mod tests {
         fs::remove_dir_all(&tmp)?;
         result
     }
+
+    #[tokio::test]
+    async fn recoverable_worktree_inspection_is_read_only_and_scope_bound() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("aarvak-recovery-{}", nonce()));
+        fs::create_dir(&root)?;
+        let result = async {
+            let repo = root.join("repo");
+            fs::create_dir_all(repo.join("src"))?;
+            fs::create_dir(repo.join("tests"))?;
+            git(&repo, &["init"]).await?;
+            fs::write(repo.join("README.md"), "Recovery keeps approved scope.\n")?;
+            fs::write(
+                repo.join("src/lib.rs"),
+                "pub fn valid(value: &str) -> bool { !value.is_empty() }\n",
+            )?;
+            fs::write(
+                repo.join("src/service.rs"),
+                "pub fn accepted(value: &str) -> bool { !value.is_empty() }\n",
+            )?;
+            fs::write(
+                repo.join("tests/regression.rs"),
+                "assert!(!valid(\"\"));\nassert!(!accepted(\"\"));\n",
+            )?;
+            git(&repo, &["add", "."]).await?;
+            git(
+                &repo,
+                &[
+                    "-c",
+                    "user.name=Fixture",
+                    "-c",
+                    "user.email=fixture@example.invalid",
+                    "commit",
+                    "-m",
+                    "synthetic task base",
+                ],
+            )
+            .await?;
+            let head = git(&repo, &["rev-parse", "HEAD"]).await?.trim().to_owned();
+            let project_id = "a".repeat(32);
+            let task_id = "b".repeat(32);
+            let criteria = "Trim input consistently in both Rust modules and retain the regression test.";
+            let mut foundry = Foundry::default();
+            let preview = foundry
+                .handle(
+                    "development",
+                    &json!({
+                        "action":"preview",
+                        "projectId":project_id,
+                        "taskId":task_id,
+                        "head":head,
+                        "goal":criteria,
+                        "confirmed":true,
+                        "refs":[{"file":"README.md","line":1,"text":"Recovery keeps approved scope."}],
+                        "edits":[
+                            {"file":"src/lib.rs","from":"!value.is_empty()","to":"!value.trim().is_empty()"},
+                            {"file":"src/service.rs","from":"!value.is_empty()","to":"!value.trim().is_empty()"}
+                        ]
+                    }),
+                    &repo,
+                    &root,
+                )
+                .await?;
+            let applied = foundry
+                .handle(
+                    "development",
+                    &json!({"action":"apply","token":preview["token"]}),
+                    &repo,
+                    &root,
+                )
+                .await?;
+            let worktree = PathBuf::from(applied["directory"].as_str().ok_or("worktree")?);
+            let item = &foundry.check.as_ref().ok_or("check approval")?.1;
+            let run = json!({
+                "version":1,
+                "runId":"c".repeat(32),
+                "projectId":project_id,
+                "taskId":task_id,
+                "acceptedCriteria":criteria,
+                "sourceReferences":item.record["references"],
+                "baseHead":item.head,
+                "reviewedEdits":item.record["edits"],
+                "phase":"awaiting_check",
+                "pendingStep":"check",
+                "worktree":worktree,
+                "worktreeDiffSha256":item.record["worktreeDiffSha256"],
+                "worktreeStatusSha256":item.record["worktreeStatusSha256"]
+            });
+            let task = json!({"id":task_id,"projectId":project_id,"plan":criteria});
+            let grants = json!({"permissions":{"read":true,"propose":true,"check":true}});
+            let mut restarted = Foundry::default();
+            assert!(
+                restarted
+                    .handle(
+                        "development",
+                        &json!({"action":"check","token":applied["check"]}),
+                        &repo,
+                        &root
+                    )
+                    .await
+                    .is_err()
+            );
+            let unchanged =
+                inspect_task_run(&repo, &root, &task, &run, &grants).await?;
+            assert_eq!(unchanged["worktreeState"], "unchanged");
+            assert_eq!(unchanged["pendingStep"], "check");
+            assert_eq!(unchanged["approvalRestored"], false);
+            assert!(unchanged["actualDiff"].as_str().unwrap().contains("src/lib.rs"));
+            assert!(unchanged["actualDiff"].as_str().unwrap().contains("src/service.rs"));
+            assert!(!unchanged["actualDiff"].as_str().unwrap().contains("tests/regression.rs"));
+
+            fs::write(worktree.join("owner-note.txt"), "preserve this untracked file\n")?;
+            let untracked = inspect_task_run(&repo, &root, &task, &run, &grants).await?;
+            assert_eq!(untracked["worktreeState"], "changed");
+            assert!(
+                untracked["actualFiles"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|file| file == "owner-note.txt")
+            );
+            assert_eq!(
+                fs::read_to_string(worktree.join("owner-note.txt"))?,
+                "preserve this untracked file\n"
+            );
+
+            let original_contents = fs::read_to_string(worktree.join("src/lib.rs"))?;
+            fs::write(worktree.join("src/lib.rs"), "preserved local divergence\n")?;
+            let changed = inspect_task_run(&repo, &root, &task, &run, &grants).await?;
+            assert_eq!(changed["worktreeState"], "changed");
+            assert_eq!(changed["requiresFreshReview"], true);
+            assert_eq!(
+                fs::read_to_string(worktree.join("src/lib.rs"))?,
+                "preserved local divergence\n"
+            );
+            assert_ne!(original_contents, fs::read_to_string(worktree.join("src/lib.rs"))?);
+
+            let mut no_read = grants.clone();
+            no_read["permissions"]["read"] = json!(false);
+            let unreadable = inspect_task_run(&repo, &root, &task, &run, &no_read).await?;
+            assert_eq!(unreadable["worktreeState"], "not_inspected");
+            assert!(unreadable.get("actualDiff").is_none());
+            let mut no_check = grants.clone();
+            no_check["permissions"]["check"] = json!(false);
+            let revoked = inspect_task_run(&repo, &root, &task, &run, &no_check).await?;
+            assert_eq!(revoked["permissionGranted"], false);
+            let mut edit_run = run.clone();
+            edit_run["pendingStep"] = json!("edit");
+            let mut no_propose = grants.clone();
+            no_propose["permissions"]["propose"] = json!(false);
+            let revoked_edit =
+                inspect_task_run(&repo, &root, &task, &edit_run, &no_propose).await?;
+            assert_eq!(revoked_edit["permissionGranted"], false);
+
+            let missing_run = {
+                let mut missing = run.clone();
+                missing["worktree"] = json!(root.join("missing-worktree"));
+                missing
+            };
+            let missing = inspect_task_run(&repo, &root, &task, &missing_run, &grants).await?;
+            assert_eq!(missing["worktreeState"], "missing");
+
+            fs::write(repo.join("README.md"), "Changed committed revision.\n")?;
+            git(&repo, &["add", "README.md"]).await?;
+            git(
+                &repo,
+                &[
+                    "-c",
+                    "user.name=Fixture",
+                    "-c",
+                    "user.email=fixture@example.invalid",
+                    "commit",
+                    "-m",
+                    "move project head",
+                ],
+            )
+            .await?;
+            let head_moved = inspect_task_run(&repo, &root, &task, &run, &grants).await?;
+            assert_eq!(head_moved["projectHeadMoved"], true);
+            assert_eq!(head_moved["requiresFreshReview"], true);
+            assert_eq!(
+                fs::read_to_string(worktree.join("src/lib.rs"))?,
+                "preserved local divergence\n"
+            );
+
+            let mut cross_project = run.clone();
+            cross_project["projectId"] = json!("d".repeat(32));
+            assert!(inspect_task_run(&repo, &root, &task, &cross_project, &grants)
+                .await
+                .is_err());
+            Ok(())
+        }
+        .await;
+        fs::remove_dir_all(&root)?;
+        result
+    }
+
     async fn batch_fixture(root: &Path) -> Result<()> {
         let repo = root.join("repo");
         fs::create_dir(&repo)?;

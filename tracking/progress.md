@@ -1,5 +1,87 @@
 # Session handoff
 
+## 2026-12-21 | Local Qwen4 Ollama model registered
+
+Imported and smoke-tested the downloaded 35B IQ2_XS Qwen4 GGUF as `aarvak-qwen4:35b-iq2xs`. The two source shards were merged with llama.cpp `llama-gguf-split --merge` into `C:\Projects\Models\Qwen4-35B-A3B-UD-GGUF-UD-IQ2_XS\Qwen4-35B-A3B-abliterated-UD-IQ2_XS.gguf`, and Ollama reported 24 GB, IQ2_XS, tools, thinking and completion capabilities. A live `ollama run` prompt returned `Qwen4 IQ2_XS ready`.
+
+Updated `desktop/src/main.rs` and `desktop/src/models.rs` to pin the local desktop chat to this model and digest. Verification: `ollama list`, `ollama show aarvak-qwen4:35b-iq2xs`, `/api/tags`, and `ollama run aarvak-qwen4:35b-iq2xs` passed. The 56.4B model metadata and 32K context setting are Ollama/GGUF metadata results; no production or live-account access was used. Rollback restores the previous `huihui_ai/qwen3.5-abliterated:9b` name and `92a443...` digest.
+
+## 2026-12-21 | Recovery and trial verification closeout
+
+On the single active branch `work/milestone-6.1-recovery`, reran the database-backed recovery test with `python -B desktop/handover.py --recovery`: the synthetic restart, replay/revocation, cross-project denial, divergence and cancelled-worktree checks passed. Reran `foundry_trial_recovery_and_receipts` with the declared `AARVAK_DESKTOP` and `AARVAK_NODE` environment: Rust 3-test and Svelte 1-component verifiers passed, with baseline failures and skipped dependency-audit/remote-CI/release checks recorded. Reran the full Rust suite with Windows `TEMP`/`TMP` pointed at `%LOCALAPPDATA%\\Temp`: 22 passed, 0 failed, 11 ignored. The earlier MSVC linker 1181 failure was reproduced only under the Agent Host sandbox temp path and did not recur under the intended Windows temp path. `python -B tools/check.py` and `git diff --check` passed.
+
+Fresh-checkout evidence: a managed disposable worktree at the pushed revision reproduced `foundry_trial_recovery_and_receipts` and `node build.mjs --ui-only`, then was removed. The Windows workflow exists at `.github/workflows/windows-master.yml`, but it triggers only on pushes to `master`; no PR check result exists for this draft. `cargo-audit` is not installed, so dependency vulnerability auditing remains unavailable; the locked offline Cargo tree is only an inventory, not an audit.
+
+Limits remain: no manual Foundry UI walkthrough, no live provider or credentials, no production project or installed AARVAK, no dependency audit, remote CI/CD result, publish, merge, deployment or release/rollback rehearsal. The automatic task runner is still a follow-up implementation: current code persists tasks and requires explicit Foundry actions but does not autonomously schedule and advance Bernard tasks. Next safe step is an owner-visible Foundry UI walkthrough and decision whether to implement that runner in a follow-up PR.
+
+## 2026-12-21 | Rust-and-Svelte Development trial authorized
+
+Massa authorized the next disposable Bernard Development trial. Scope is one representative Rust and Svelte change in an isolated checkout: start from a failing check, propose a bounded repair, require separate edit/check approvals, run verification outside Bernard's control, and retain failure, repair, cancellation and cleanup evidence. This authorization does not grant production access, live provider calls, credentials, publishing, merge, deployment or authority to modify the running installation. The recovery slice remains uncommitted pending review; this trial must use a fresh isolated worktree or disposable fixture derived from the reviewed revision.
+
+Acceptance gate: Bernard must show the failing check, exact proposed diff, approval state, independent verifier receipt, resulting pass/fail state, cancellation behavior and preserved worktree. Any manual or Copilot intervention is recorded as a remaining gap. Next safe step: prepare the disposable Rust/Svelte fixture and verifier, then stop for review before any broader autonomy or release work.
+
+## 2026-12-21 | Rust-and-Svelte disposable fixture prepared
+
+Added `desktop/trial-fixture/` with a synthetic Rust helper, Svelte preview and independent `run.py` verifier. The verifier reproduced the failing baseline Rust assertion, applied the reviewed trim change to both files, passed the Rust test, compiled Svelte with the existing local compiler, and removed its temporary checkout. `python -B desktop/trial-fixture/run.py`, `python -B tools/check.py` and `git diff --check` passed. This proves the disposable verifier path only; Bernard's full Foundry approval/recovery flow, a real AARVAK feature, release authority and live integrations remain unproven.
+
+## 2026-12-20 | R26 first-assignment acceptance
+
+Massa approved the first Development handoff assignment and its disposable acceptance tests before implementation. Scope is limited to one recoverable change (R26-A.01–02, R26-B.01–02): persist a scoped run bound to accepted criteria, sources, project/task, base revision and reviewed diff; show actual worktree divergence after restart without executing. Production use, real model calls, credentials, publishing, merge and deployment are excluded. Work is isolated in `work/milestone-6.1-recovery` at accepted release `675ff30646c56e9ae33de1182f274184121397970859a62787e92cddc5a0b420`; the pre-existing master worktree and managed installation remain untouched.
+
+## 2026-12-20 | R26 first-assignment implementation complete
+
+Implemented the accepted one-change recovery slice on the isolated branch. Persisted the Development Galaxy task run encrypted and scoped to owner/project/task; bound its criteria, source references, base revision and reviewed diff; added read-only worktree recovery inspection after restart; surfaced pending step, actual diff and divergence in Foundry. Revoked grants and changed worktrees require fresh review; edit/check/checkpoint approvals remain separate. Task deletion removes its run record without deleting the worktree. Updated the Foundry README and disposable recovery runner.
+
+Changed `desktop/src/foundry.rs`, `desktop/src/storage.rs`, `desktop/src/schema.sql`, `desktop/src/tasks.rs`, `desktop/src/main.rs`, `desktop/Foundry.svelte`, `desktop/README.md`, `desktop/handover.py` and this log. Ran `cargo fmt --manifest-path desktop/Cargo.toml`; `cargo test --offline --locked --manifest-path desktop/Cargo.toml --bin aarvak-chat` passed (20 passed, 10 ignored); `python -B desktop/handover.py --recovery` passed, reproducing the baseline regression failure before validating restart, replay/revocation/cross-project denial, divergence, cancellation, worktree preservation and cleanup; `python -B tools/check.py` and `git diff --check` passed. Foundry Svelte compiled with zero warnings using the already-installed Svelte 5.61.1 compiler and the isolated source; no dependencies were installed. The original worktree's pre-existing changes remain untouched.
+
+No whole R26 matrix clause is established by this narrow assignment, so matrix statuses remain unchanged. Live model/provider access, real project data, general Rust verification capability, dependency audit, CI/release/deployment and production recovery were not tested. Rollback: stop using this branch and retain the original master installation; no change was applied to that installation. Preserve this isolated worktree for review rather than deleting it. Next safe step: Massa reviews the branch and evidence; stop before engineering-independence item 2.
+
+## Foundry Rust-Svelte approval trial
+
+**Date:** 2026-12-21.
+
+**Scope:** R26-B.01 and R26-B.02 evidence only. Both rows remain **Inconclusive** in [matrix.json](./matrix.json); this fixture trial is not product acceptance or release authority. Trial criteria and permitted edits are in [desktop/trial-fixture/README.md](../desktop/trial-fixture/README.md).
+
+**Reviewed input, captured before edit approval:** fresh-checkout base `204367a89c7f4cede657fa7f38461b852fdf186c`; diff digest `cced4e0782c5863493f68172e023702dfec8b1faf289fc131805651db24df188`; source reference `desktop/trial-fixture/README.md:7` (TRIAL-01).
+
+```diff
+--- a/desktop/trial-fixture/crate/src/lib.rs
++++ b/desktop/trial-fixture/crate/src/lib.rs
+@@ -4,1 +4,1 @@
+-    input.len() < LIMIT
++    input.len() <= LIMIT
+--- a/desktop/trial-fixture/src/App.svelte
++++ b/desktop/trial-fixture/src/App.svelte
+@@ -5,1 +5,1 @@
+-  <strong>{message}</stron>
++  <strong>{message}</strong>
+```
+
+**Baseline:** the Rust fixture test for the inclusive 64-byte limit failed as intended (`cargo test --manifest-path desktop/trial-fixture/Cargo.toml --offline --locked --tests`, exit 101). The Svelte baseline compiler rejected the misspelled closing tag. Both failures were reproduced in the fresh local checkout.
+
+**Verification:** fresh checkout's default Rust suite: 21 passed, 10 ignored; Foundry recovery/receipt integration test: 1 passed. The fixed-input AppContainer runner's Rust suite passed (3 tests); the Node permission-mode Svelte compiler passed (0 warnings). `node desktop/build.mjs --ui-only`, targeted `rustfmt --check` on changed Rust modules, and `git diff --check` passed. The same Foundry trial passed in the working checkout. Fresh receipt binds the base revision and exact reviewed diff digest above. After this entry and the rehearsal package were written, `python -B tools/check.py` passed (32 sections, 64 groups, 236 clauses, 64 draft checks, 10 Phase 0 tasks; no live tests); final `git diff --check` passed.
+
+The test exercises the Foundry Rust handler and records the reviewed diff before edit approval; it is not a Bernard-in-product walkthrough. Restart/replay, worktree mutation, base movement, each permission revocation, cancellation state, retained edits, and exact-root cleanup were exercised by the trial test. Cleanup removes only the per-test temporary root. Fresh seed/clone directories and the exact `desktop/trial-fixture/target` and `desktop/target/trial-fixture-baseline` outputs were removed and checked absent. The pre-existing shared `desktop/target` was preserved.
+
+**Evidence limits and gaps:** no running Foundry UI or database-backed task persistence, real interactive owner approval, live provider, credentials, production project, installed AARVAK, dependency audit, remote CI/CD, release slot, publish, merge, or deployment was used. Terminal/agent-driven API and CLI tests are not equivalent to a manual or Copilot-operated product flow. Permission revocation and cancellation were validated at the handler/state-transition level, not through persisted running-app state. Full `cargo fmt --check` reports a formatting discrepancy in unchanged `desktop/src/main.rs`; changed Rust modules pass targeted formatting. Broader R26-B clauses remain unproven; no fixture result is evidence of production isolation.
+
+**Files:** [Foundry.svelte](../desktop/Foundry.svelte), [foundry.rs](../desktop/src/foundry.rs), [trial_fixture.rs](../desktop/src/trial_fixture.rs), [crate_check.rs](../desktop/src/crate_check.rs), [crate_runner.py](../desktop/crate_runner.py), [verify-candidate.mjs](../desktop/verify-candidate.mjs), [main.rs](../desktop/src/main.rs), [tasks.rs](../desktop/src/tasks.rs), [desktop/trial-fixture/](../desktop/trial-fixture/), [desktop README](../desktop/README.md), [matrix.json](./matrix.json), and this record.
+
+**Rollback:** revert only this trial's reviewed changes in the listed files; remove only the fixture-specific scratch directories named above if they reappear. Preserve the existing shared `desktop/target` and unrelated work. No running installation was modified.
+
+**Next safe step:** Massa reviews the [separate release/rollback rehearsal package](./foundry-release-rehearsal.md) and decides whether to authorize a new, isolated rehearsal. That package authorizes nothing and must not be used to publish, merge, deploy, or modify an installed system.
+## R11 R26 | Agent-first Development design review
+
+Updated tracking/questions.md and docs/interface/workspace-review.html for the evidence-to-decision workflow. Review the central task thread and optional evidence pane before assigning implementation. Run python -B tools/check.py and git diff --check. To roll back, restore the preceding D2 mockup and remove the refinement entries.
+
+## R11 R26 | D2 layout confirmed
+
+Recorded D2 in tracking/questions.md. docs/interface/workspace-review.html is a standalone design review with synthetic Personal and Development views. No runtime integration or authority changes. Validate with tools/check.py and git diff --check. Remove the review file and these D2 entries to roll back. Next review the layouts before D3.
+
+## R11 R26 | Unified Workspace scope
+
+Recorded D1 in tracking/questions.md. Design only. Keep the Observatory entry point. Next confirm D2 navigation. Verify with python -B tools/check.py and git diff --check. Roll back by removing these two D1 entries.
+
 ## 2026-12-19 | Phase 5 demonstration closed
 
 R03.9, R04, R11-A, R20-B, R21-A/B, R26-A, R29-A, R30-A/B. [Evidence, measurements, limits and rollback](p5.md). Updated desktop/Chat.svelte, Observatory.svelte, Sky.svelte, Dashboards.svelte, trial.mjs, chat.css, build.mjs, tests and desktop README. Approved visual design at 46581e8. node desktop/build.mjs --test passed twice. The installed shell hash matched the compiled executable. Browser dashboard checks passed at three sizes. cargo fmt --check --manifest-path desktop/shell/Cargo.toml, python tools/check.py and git diff --check passed. Legacy external compatibility skipped. All dashboard data synthetic, Inbox disconnected, no native Gaming Profile enforcement or matrix changes. Next owner walkthrough and R32 voice readiness review.
@@ -523,6 +605,32 @@ On `master` at `ceb8529`, checked R29-A.02 and R31-B.01–02 prerequisites on Wi
 Podman is an alternative, not a requirement if Docker and Compose suffice for the disposable Activepieces CE test. No runtime choice was made and no host changes were made. Next safe step: confirm one runtime route, verify Linux guest boot and a container smoke test, then test Activepieces CE separately. Rollback: remove only this entry and revert its summary edit.
 
 ## R26 development prototype
+
+## 2026-12-21 — Explicit Bernard start gate
+
+On `work/milestone-6.1-recovery`, new development tasks now persist with `status: idle`; creation and resume do not start Bernard. The Foundry UI exposes `Start Bernard` only for idle tasks, and the desktop route records a persisted `started` event before changing the task to `active`. Existing preview gating therefore remains blocked until the owner starts the task explicitly. Verified with `cargo test --manifest-path desktop/Cargo.toml tasks::tests::task_status_transitions_are_bounded --locked` (passed) and `git diff --check`. Automatic task start remains intentionally deferred to a separately approved follow-up. Rollback: revert this entry and the task/UI changes. Next safe step: run the actual Foundry UI flow, then review and merge PR #5 only after owner approval.
+
+Follow-up verification updated the Foundry persistence scenario to assert the new lifecycle: creation remains idle, one explicit `tasks::start` changes it to active, and a second start is rejected. The full locked Rust suite passed (22 passed, 11 intentionally ignored), `python tools/check.py` passed, and `git diff --check` passed. No UI walkthrough or automatic runner was claimed.
+
+The accepted Bernard development-task contract is recorded in [bernard-development-task-contract.md](bernard-development-task-contract.md). It defines the current explicit-start boundary and the separate gates required before any automatic runner can be enabled. This is a decision and acceptance plan, not a claim of autonomous development readiness.
+
+The disposable recovery handover was rerun after the lifecycle change. Its first run exposed an outdated fixture assumption (`task is not active`); the fixture now explicitly starts Bernard before creating an active recoverable run. The corrected `python -B desktop/handover.py --recovery` passed, including restart persistence, denied replay/revocation/cross-project access, divergence reporting and cancelled-worktree preservation.
+
+The complete disposable `python -B desktop/handover.py` initially exposed the same stale default-project assumption after project scoping was enforced. The handover fixture now registers and grants its synthetic project and reads its encrypted notes through that project scope. The rerun passed failed-assertion denial, replay denial, encrypted checkpoint reopen, baseline restore and isolated cleanup.
+
+The Rust/Svelte trial was rerun on the current branch with `AARVAK_DESKTOP` and `AARVAK_NODE` set. It passed with a fresh receipt (`rust=Passed(3)`, `svelte=Passed(1)`). The receipt still records `dependency-audit`, `remote-ci` and `release` as skipped. `cargo-audit` is not installed. The Windows workflow currently triggers only on pushes to `master`, so no PR evidence exists. No manual UI walkthrough or release/rollback rehearsal is claimed from this terminal run.
+
+Installed `cargo-audit` v0.23.0 locally and ran `cargo audit --file desktop/Cargo.lock`; the scan covered 181 locked dependencies and reported no vulnerabilities. Updated the Windows workflow to run on pull requests, use a PR checkout path, and execute the same locked dependency audit. A GitHub-hosted PR result is still pending until the workflow runs remotely.
+
+Post-CI changes, the full locked Rust suite passed again (22 passed, 11 intentionally ignored), the database-backed recovery handover passed, and the Rust/Svelte trial passed with a new receipt (`rust=Passed(3)`, `svelte=Passed(1)`). The working branch remains clean and synchronized.
+
+Phase-close assumptions are recorded in [bernard-development-task-contract.md](bernard-development-task-contract.md): local/fresh-checkout evidence substitutes for the unavailable interactive walkthrough during engineering preparation; local audit and workflow definition substitute for pending remote CI; no release/rollback rehearsal is claimed; and automatic execution remains disabled. These assumptions require Massa's review before any release decision.
+
+Voice readiness preparation is recorded in [voice-readiness.md](voice-readiness.md). The contract closes the documentation and measurement plan for R32 while keeping VoiceStudio disabled: no profile ID, rights grant, microphone, voice sample, wake word or external voice call was available or used. Activation remains a separate owner-approved phase.
+
+The installed VoiceStudio package was discovered at `C:\Program Files\VoiceStudio` with backend port 3900. The new read-only `python -B desktop/voice_probe.py` confirmed installation and intentionally did not access profiles or audio; `--health` correctly reported the backend unavailable because VoiceStudio was not running at probe time. No process was started and no voice data was read.
+
+Added `desktop/src/voice.rs` and an opt-in startup hook. When `AARVAK_AUTOSTART_VOICESTUDIO=1`, AARVAK launches only the installed `C:\Program Files\VoiceStudio\VoiceStudio.exe`, waits for loopback port 3900, and fails cleanly if startup does not become healthy. The default remains disabled; no profile, microphone or audio is accessed. `cargo check --manifest-path desktop/Cargo.toml --locked`, `python tools/check.py` and `git diff --check` passed.
 
 Desktop changes cover per-Galaxy model selection, scoped Foundry reviews, project registration, task history, cloud routing and a Windows release channel. See [development handover](../docs/development-handover.md). Synthetic checks do not establish independent debugging or production readiness.
 

@@ -2,6 +2,8 @@ name: Verified Windows candidate
 on:
   push:
     branches: [master]
+  pull_request:
+    branches: [master]
 permissions:
   contents: read
 
@@ -11,6 +13,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Check out the exact public master revision
+        if: github.event_name == 'push'
         shell: pwsh
         env:
           GIT_TERMINAL_PROMPT: '0'
@@ -27,12 +30,30 @@ jobs:
           if ($LASTEXITCODE) { throw 'Checkout failed' }
           $head = git rev-parse --verify HEAD
           if ($LASTEXITCODE -or $head -cne $env:GITHUB_SHA) { throw 'Unexpected checkout revision' }
+      - name: Check out the pull request head revision
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git init --object-format=sha256 --initial-branch=pr .
+          if ($LASTEXITCODE) { throw 'Git initialization failed' }
+          git remote add origin https://github.com/LordDraagonLive/aavark.git
+          git fetch --no-tags --depth=1 origin "refs/heads/${{ github.event.pull_request.head.ref }}"
+          if ($LASTEXITCODE) { throw 'Pull request head fetch failed' }
+          git checkout --quiet --detach FETCH_HEAD
+          if ($LASTEXITCODE) { throw 'Pull request checkout failed' }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '26.15.0'
       - run: rustup toolchain install 1.100.1 --profile minimal
       - run: rustup override set 1.100.1
       - run: npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked --version 0.23.0
+      - name: Audit locked Rust dependencies
+        run: cargo audit --file desktop/Cargo.lock
       - run: python -B tools/check.py
       - run: python -B tools/package_windows_test.py
       - run: python -B tools/test_aarvak_update.py
@@ -52,8 +73,11 @@ jobs:
       - run: cargo test --locked --manifest-path desktop/shell/Cargo.toml
       - run: cargo build --locked --release --manifest-path desktop/Cargo.toml --bin aarvak-chat
       - run: cargo build --locked --release --manifest-path desktop/shell/Cargo.toml
-      - run: python -B tools/package_windows.py
+      - name: Package Windows candidate
+        if: github.event_name == 'push'
+        run: python -B tools/package_windows.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name == 'push'
         with:
           name: aarvak-windows-${{ github.sha }}
           path: |
