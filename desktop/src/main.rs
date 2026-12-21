@@ -18,7 +18,7 @@ use zeroize::Zeroizing;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 const GALAXIES: [&str; 4] = ["personal", "helagen", "osusala", "development"];
-const MODEL: &str = "huihui_ai/qwen3.5-abliterated:9b";
+const MODEL: &str = "aarvak-qwen4:35b-iq2xs";
 fn emit(v: Value) -> Result<()> {
     let mut out = std::io::stdout().lock();
     writeln!(out, "{v}")?;

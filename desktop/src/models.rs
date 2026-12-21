@@ -2,7 +2,7 @@ use crate::{MODEL, Result};
 use serde_json::{Value, json};
 use std::time::Duration;
 
-pub const DIGEST: &str = "92a443adb124f5e805bbdee23fdb38fcd22a7bf00a1016b53f764e741369c600";
+pub const DIGEST: &str = "a78125c37a4fd37b270d58ce606ea5c16e717abf8971d7919093c65f418281a8";
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Pin {

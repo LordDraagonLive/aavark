@@ -1,5 +1,11 @@
 # Session handoff
 
+## 2026-12-21 | Local Qwen4 Ollama model registered
+
+Imported and smoke-tested the downloaded 35B IQ2_XS Qwen4 GGUF as `aarvak-qwen4:35b-iq2xs`. The two source shards were merged with llama.cpp `llama-gguf-split --merge` into `C:\Projects\Models\Qwen4-35B-A3B-UD-GGUF-UD-IQ2_XS\Qwen4-35B-A3B-abliterated-UD-IQ2_XS.gguf`, and Ollama reported 24 GB, IQ2_XS, tools, thinking and completion capabilities. A live `ollama run` prompt returned `Qwen4 IQ2_XS ready`.
+
+Updated `desktop/src/main.rs` and `desktop/src/models.rs` to pin the local desktop chat to this model and digest. Verification: `ollama list`, `ollama show aarvak-qwen4:35b-iq2xs`, `/api/tags`, and `ollama run aarvak-qwen4:35b-iq2xs` passed. The 56.4B model metadata and 32K context setting are Ollama/GGUF metadata results; no production or live-account access was used. Rollback restores the previous `huihui_ai/qwen3.5-abliterated:9b` name and `92a443...` digest.
+
 ## 2026-12-21 | Recovery and trial verification closeout
 
 On the single active branch `work/milestone-6.1-recovery`, reran the database-backed recovery test with `python -B desktop/handover.py --recovery`: the synthetic restart, replay/revocation, cross-project denial, divergence and cancelled-worktree checks passed. Reran `foundry_trial_recovery_and_receipts` with the declared `AARVAK_DESKTOP` and `AARVAK_NODE` environment: Rust 3-test and Svelte 1-component verifiers passed, with baseline failures and skipped dependency-audit/remote-CI/release checks recorded. Reran the full Rust suite with Windows `TEMP`/`TMP` pointed at `%LOCALAPPDATA%\\Temp`: 22 passed, 0 failed, 11 ignored. The earlier MSVC linker 1181 failure was reproduced only under the Agent Host sandbox temp path and did not recur under the intended Windows temp path. `python -B tools/check.py` and `git diff --check` passed.
